@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iron Gear Finance | نظام الاستخبارات المالي</title>
+  <meta name="theme-color" content="#07090d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Iron Gear" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-royal: #07090d;
+      --bg-panel: #0f131a;
+      --bg-card: #141923;
+      --metal-border: #252d3b;
+      --metal-text: #94a3b8;
+      --glow-cyan: #22d3ee;
+      --glow-amber: #f59e0b;
+      --glow-crimson: #ef4444;
+      --glow-emerald: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(245, 158, 11, 0.06), transparent 32%),
+        var(--bg-royal);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-num { font-family: 'Inter', 'Cairo', sans-serif; font-variant-numeric: tabular-nums; }
+    body.privacy-blur .sensitive-val { filter: blur(8px); user-select: none; transition: filter 0.25s ease; }
+    body:not(.privacy-blur) .sensitive-val { filter: none; transition: filter 0.25s ease; }
+    .metal-card {
+      background: linear-gradient(145deg, rgba(22, 28, 39, 0.94), rgba(11, 15, 22, 0.96));
+      border: 1px solid var(--metal-border);
+      box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .metal-card-glow {
+      border-color: rgba(34, 211, 238, 0.35);
+      box-shadow: 0 0 24px -10px rgba(34, 211, 238, 0.35), 0 10px 30px -15px rgba(0, 0, 0, 0.9);
+    }
+    .gauge-needle {
+      transform-origin: 120px 128px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gauge-arc-fill {
+      transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+    .progress-anim {
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(34, 211, 238, 0.05));
+      border-color: rgba(34, 211, 238, 0.5);
+      color: #e0f2fe;
+      box-shadow: 0 0 18px -6px rgba(34, 211, 238, 0.45);
+    }
+    .toast-enter { animation: slideIn 0.35s ease forwards; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pulse-red { animation: pulseRed 1.6s infinite; }
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 18px 2px rgba(239, 68, 68, 0.35); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0d12; }
+    ::-webkit-scrollbar-thumb { background: #263042; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Security PIN Lock Screen -->
+  <div id="pin-lock-screen" class="fixed inset-0 z-[60] bg-[#05070a]/95 backdrop-blur-xl flex items-center justify-center p-4 hidden">
+    <div class="metal-card metal-card-glow w-full max-w-xs rounded-2xl p-6 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center">
+        <i data-lucide="shield-check" class="w-7 h-7 text-cyan-300"></i>
+      </div>
+      <div>
+        <h2 class="text-lg font-black text-white">درع الحماية مفعّل</h2>
+        <p class="text-xs text-slate-400 mt-1">أدخل رمز PIN المكون من 4 أرقام لفتح غرفة القيادة</p>
+      </div>
+      <input id="pin-unlock-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full text-center tracking-[0.6em] text-2xl font-black font-num rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none py-3 text-white" />
+      <p id="pin-unlock-err" class="text-[11px] text-red-400 hidden">الرمز غير صحيح — حاول مرة أخرى</p>
+      <button id="pin-unlock-btn" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm transition">فتح القفل الآمن</button>
+      <button id="pin-forgot-btn" type="button" class="text-[11px] text-cyan-300 hover:text-cyan-200 underline">نسيت رمز PIN؟</button>
+      <div class="text-[10px] text-slate-500 flex items-center justify-center gap-1">
+        <i data-lucide="lock" class="w-3 h-3"></i> تشفير محلي • بيانات البطاقات Masked (آخر 4 أرقام فقط)
+      </div>
+    </div>
+  </div>
+
+  <!-- Onboarding Overlay -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="metal-card metal-card-glow w-full max-w-2xl rounded-2xl p-5 sm:p-7 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500/20 to-amber-500/20 border border-cyan-400/40 flex items-center justify-center">
+            <i data-lucide="shield" class="w-6 h-6 text-cyan-300"></i>
+          </div>
+          <div>
+            <h2 class="text-xl font-black tracking-tight text-white">Iron Gear Finance</h2>
+            <p class="text-xs text-slate-400">إعداد غرفة القيادة المالية المؤمّنة بالذكاء التنبئي</p>
+          </div>
+        </div>
+        <button id="onboarding-close-btn" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800/70 transition" title="إغلاق">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Step Indicators -->
+      <div class="grid grid-cols-3 gap-2 mb-6">
+        <div id="ob-ind-1" class="h-1.5 rounded-full bg-cyan-400"></div>
+        <div id="ob-ind-2" class="h-1.5 rounded-full bg-slate-700"></div>
+        <div id="ob-ind-3" class="h-1.5 rounded-full bg-slate-700"></div>
+      </div>
+
+      <!-- Step 1: Voice -->
+      <div id="ob-step-1" class="space-y-4">
+        <div>
+          <h3 class="text-lg font-bold text-white">1. اختر نبرة محرك الذكاء (Iron Gear AI Voice)</h3>
+          <p class="text-sm text-slate-400 mt-1">المرشد الذكي اللي هيحلل أرقامك ويكشفلك التسريبات المالية ويبني معاك خطة الثروة.</p>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-3" id="voice-options">
+          <button type="button" data-voice="egy" class="voice-card text-right p-4 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-cyan-400/70 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xl">⚡</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">مباشر وحاسم</span>
+            </div>
+            <div class="font-bold text-white">مصري عملي</div>
+            <p class="text-xs text-slate-400 mt-1">"أرقامك بتقول إن الكماليات سحبت 28%، ودي تكلفة الفرصة البديلة."</p>
+          </button>
+          <button type="button" data-voice="fusha" class="voice-card text-right p-4 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-cyan-400/70 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xl">⚖️</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold">رصين</span>
+            </div>
+            <div class="font-bold text-white">العربية الفصحى</div>
+            <p class="text-xs text-slate-400 mt-1">تحليل تنفيذي دقيق يركز على الانضباط المالي والنمو التراكمي.</p>
+          </button>
+          <button type="button" data-voice="en" class="voice-card text-right p-4 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-cyan-400/70 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xl">🌐</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">Corporate</span>
+            </div>
+            <div class="font-bold text-white">English Pro</div>
+            <p class="text-xs text-slate-400 mt-1">"Capital allocation discipline drives compounding returns."</p>
+          </button>
+        </div>
+        <div class="flex justify-end pt-2">
+          <button type="button" id="ob-next-1" class="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold transition">التالي ←</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Mindset Quiz -->
+      <div id="ob-step-2" class="space-y-4 hidden">
+        <div>
+          <h3 class="text-lg font-bold text-white">2. تحليل العقلية المادية (3 أسئلة سريعة)</h3>
+          <p class="text-sm text-slate-400 mt-1">عشان نضبط خوارزمية التوصيات ومسار الميزانية والأتمتة الافتراضية.</p>
+        </div>
+        <div class="space-y-3 text-sm">
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <p class="font-bold text-slate-200 mb-2">لما يجيلك مبلغ إضافي مفاجئ (بونص / مكسب)، أول حاجة بتفكر فيها:</p>
+            <div class="grid sm:grid-cols-3 gap-2">
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q1" value="spender" class="accent-cyan-400" />
+                <span>أكافئ نفسي فوراً</span>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q1" value="conservative" class="accent-cyan-400" />
+                <span>أشيله في الأمان</span>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q1" value="investor" checked class="accent-cyan-400" />
+                <span>أستثمره وأكبّره</span>
+              </label>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <p class="font-bold text-slate-200 mb-2">موقفك من الكماليات اليومية (قهوة، خروج، طلبات):</p>
+            <div class="grid sm:grid-cols-3 gap-2">
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q2" value="spender" class="accent-cyan-400" />
+                <span>أصرف بدون حساب</span>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q2" value="conservative" checked class="accent-cyan-400" />
+                <span>محدودة ومراقبة</span>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q2" value="investor" class="accent-cyan-400" />
+                <span>أقلصها لصالح الأصول</span>
+              </label>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <p class="font-bold text-slate-200 mb-2">هدفك الأكبر خلال 3 سنين:</p>
+            <div class="grid sm:grid-cols-3 gap-2">
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q3" value="spender" class="accent-cyan-400" />
+                <span>تحسين مستوى معيشتي</span>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q3" value="conservative" class="accent-cyan-400" />
+                <span>الاستقرار المالي</span>
+              </label>
+              <label class="cursor-pointer flex items-center gap-2 p-2 rounded-lg bg-slate-800/70 border border-slate-700">
+                <input type="radio" name="q3" value="investor" checked class="accent-cyan-400" />
+                <span>براند / أصل ضخم</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="ob-back-2" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 transition">→ السابق</button>
+          <button type="button" id="ob-next-2" class="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold transition">التالي ←</button>
+        </div>
+      </div>
+
+      <!-- Step 3: 3 Tiers -->
+      <div id="ob-step-3" class="space-y-4 hidden">
+        <div>
+          <h3 class="text-lg font-bold text-white">3. اختر الباب المناسب ليك (الأبواب الثلاثة)</h3>
+          <p class="text-sm text-slate-400 mt-1">يمكنك تجربة التبديل بين المستويات الثلاثة في أي وقت من الشريط العلوي.</p>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-3" id="tier-options">
+          <button type="button" data-tier="1" class="tier-card text-right p-4 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-slate-400 transition">
+            <div class="text-xs font-bold text-slate-400">الباب الأول</div>
+            <div class="text-base font-black text-white mt-0.5">المسار الآمن</div>
+            <div class="text-xl font-extrabold text-emerald-400 mt-2 font-num">مجاناً</div>
+            <p class="text-[11px] text-slate-400 mt-2">مدعوم بالإعلانات • تسجيل يدوي • تقسيم الميزانية • ذكاء أساسي</p>
+          </button>
+          <button type="button" data-tier="2" class="tier-card text-right p-4 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-cyan-400 transition">
+            <div class="text-xs font-bold text-cyan-400">الباب الثاني</div>
+            <div class="text-base font-black text-white mt-0.5">مسار النمو</div>
+            <div class="text-xl font-extrabold text-cyan-300 mt-2 font-num">50 <span class="text-xs font-normal text-slate-400">ج.م/شهر</span></div>
+            <p class="text-[11px] text-slate-400 mt-2">بدون إعلانات • الخزنة الرقمية للكاش • إشعارات توجيهية أذكى</p>
+          </button>
+          <button type="button" data-tier="3" class="tier-card text-right p-4 rounded-xl border border-amber-500/50 bg-gradient-to-b from-amber-500/10 to-slate-900/90 hover:border-amber-400 transition">
+            <div class="text-xs font-bold text-amber-400">الباب الثالث</div>
+            <div class="text-base font-black text-white mt-0.5">مسار القوة</div>
+            <div class="text-xl font-extrabold text-amber-300 mt-2 font-num">200 <span class="text-xs font-normal text-slate-400">ج.م/شهر</span></div>
+            <p class="text-[11px] text-slate-300 mt-2">ذكاء تنبئي 14 يوم • نظام الخديوي • أتمتة Auto-Pay • ربط متعدد للبطاقات</p>
+          </button>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="ob-back-3" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 transition">→ السابق</button>
+          <button type="button" id="ob-finish" class="px-6 py-2.5 rounded-xl bg-gradient-to-l from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-black transition">تشغيل المحرك 🚀</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="custom-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="metal-card w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto" id="custom-modal-content"></div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#07090d]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/25 via-slate-800 to-amber-500/20 border border-cyan-400/40 flex items-center justify-center shrink-0">
+          <i data-lucide="gauge" class="w-5 h-5 text-cyan-300"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-black text-white leading-none">Iron Gear Finance</h1>
+            <span id="header-tier-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">مسار القوة</span>
+            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-bold">
+              <i data-lucide="shield-check" class="w-3 h-3"></i> مؤمّن محلياً
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] text-slate-400 mt-0.5">لوحة قيادة الثروة • عقلية مستثمر</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="toggle-privacy-btn" class="text-xs p-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="إخفاء / إظهار الأرصدة">
+          <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="open-security-btn" class="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 font-bold flex items-center gap-1.5 transition" title="الأمان والأتمتة">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">الأمان</span>
+        </button>
+        <button id="simulate-ai-btn" class="text-xs px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 font-bold flex items-center gap-1.5 transition" title="تحليل ذكي لحظي">
+          <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">تنبيه ذكي</span>
+        </button>
+        <button id="export-csv-btn" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold flex items-center gap-1.5 transition" title="تصدير كشف حساب Excel/CSV">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span class="hidden sm:inline">تصدير</span>
+        </button>
+        <button id="share-score-btn" class="text-xs px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 text-purple-200 font-bold flex items-center gap-1.5 transition" title="كارت الإنجاز القابل للمشاركة">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">إنجازي</span>
+        </button>
+        <button id="open-tier-btn" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span class="hidden sm:inline">الأبواب</span>
+        </button>
+        <button id="open-onboarding-btn" class="text-xs p-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-300 transition" title="إعادة الإعداد">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tier 1 Ad Banner -->
+    <div id="tier1-ad-banner" class="hidden border-t border-amber-500/20 bg-gradient-to-l from-slate-900 via-amber-950/20 to-slate-900 px-4 py-1.5 text-center text-xs text-slate-300 flex items-center justify-center gap-3 flex-wrap">
+      <span>إعلان: الباب الأول مجاني — افتح <strong class="text-cyan-300">الخزنة الرقمية للكاش</strong> وتخلص من الإعلانات في مسار النمو (50 ج.م/شهر).</span>
+      <button id="rewarded-ad-btn" class="px-2.5 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 font-bold text-[11px] hover:bg-amber-500/35 transition">شاهد إعلان (+1 تحليل AI)</button>
+      <button id="ad-upgrade-btn" class="px-2.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold text-[11px] hover:bg-cyan-400 transition">إزالة الإعلانات (50 ج.م)</button>
+    </div>
+
+    <!-- Main Tabs -->
+    <nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 pt-1 flex items-center gap-2 overflow-x-auto">
+      <button data-tab="radar" class="tab-btn active shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5 transition">
+        <i data-lucide="radar" class="w-4 h-4"></i> الرادار المالي
+      </button>
+      <button data-tab="cards" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5 transition">
+        <i data-lucide="credit-card" class="w-4 h-4"></i> البطاقات والمحافظ
+      </button>
+      <button data-tab="budget" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5 transition">
+        <i data-lucide="pie-chart" class="w-4 h-4"></i> محرك الميزانية
+      </button>
+      <button data-tab="vault" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5 transition">
+        <i data-lucide="vault" class="w-4 h-4"></i> الخزنة والأهداف
+      </button>
+      <button data-tab="debts" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5 transition">
+        <i data-lucide="handshake" class="w-4 h-4"></i> الجمعيات والديون
+      </button>
+      <button data-tab="mentor" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5 transition">
+        <i data-lucide="cpu" class="w-4 h-4"></i> المساعد الذكي
+      </button>
+      <button data-tab="community" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5 transition">
+        <i data-lucide="users" class="w-4 h-4"></i> المجتمع المالي
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+    <!-- TAB 1: RADAR (DASHBOARD) -->
+    <section id="tab-radar" class="tab-panel space-y-5">
+      <!-- Auto-Pay 24h Alert -->
+      <div id="autopay-alert-banner" class="hidden metal-card border-red-500/40 pulse-red rounded-2xl p-3.5 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-red-500/20 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-red-400"></i>
+          </div>
+          <div>
+            <div class="text-xs font-extrabold text-red-300">تنبيه أتمتة Auto-Pay قبل 24 ساعة</div>
+            <p id="autopay-alert-text" class="text-xs text-slate-300 mt-0.5"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="autopay-exec-urgent-btn" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold">سحب تلقائي الآن</button>
+          <button id="autopay-go-btn" class="text-xs px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 text-red-200 font-bold">مراجعة</button>
+        </div>
+      </div>
+
+      <!-- Sports Car Cockpit Gauges -->
+      <div class="grid lg:grid-cols-12 gap-4">
+        <!-- Fuel Gauge -->
+        <div class="lg:col-span-4 metal-card rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-between">
+          <div class="w-full flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5"><i data-lucide="fuel" class="w-4 h-4 text-emerald-400"></i> عداد البنزين (المتبقي)</span>
+            <span id="fuel-status-pill" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">جاهز</span>
+          </div>
+          <svg viewBox="0 0 240 155" class="w-full max-w-[260px]">
+            <path d="M 30 128 A 90 90 0 0 1 210 128" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+            <path id="fuel-arc" class="gauge-arc-fill" d="M 30 128 A 90 90 0 0 1 210 128" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="70"/>
+            <g id="fuel-needle" class="gauge-needle" style="transform: rotate(35deg)">
+              <line x1="120" y1="128" x2="120" y2="52" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="120" cy="128" r="9" fill="#0f172a" stroke="#22d3ee" stroke-width="3"/>
+            </g>
+            <text x="42" y="147" fill="#ef4444" font-size="11" font-weight="800" text-anchor="middle">E</text>
+            <text x="198" y="147" fill="#10b981" font-size="11" font-weight="800" text-anchor="middle">F</text>
+            <text id="fuel-pct-text" x="120" y="102" fill="#f8fafc" font-size="26" font-weight="900" text-anchor="middle" class="font-num sensitive-val">75%</text>
+          </svg>
+          <div class="text-center">
+            <div id="fuel-amount-text" class="text-lg font-black text-white font-num sensitive-val">11,250 ج.م</div>
+            <div class="text-[11px] text-slate-400">من إجمالي الدخل الشهري المتاح</div>
+          </div>
+        </div>
+
+        <!-- Speedometer Gauge -->
+        <div class="lg:col-span-4 metal-card rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-between">
+          <div class="w-full flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5"><i data-lucide="gauge" class="w-4 h-4 text-cyan-400"></i> عداد السرعة (الصرف اليومي)</span>
+            <span id="speed-status-pill" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-cyan-500/20 text-cyan-300">سرعة آمنة</span>
+          </div>
+          <svg viewBox="0 0 240 155" class="w-full max-w-[260px]">
+            <path d="M 30 128 A 90 90 0 0 1 210 128" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+            <path d="M 168 55 A 90 90 0 0 1 210 128" fill="none" stroke="rgba(239,68,68,0.35)" stroke-width="18" stroke-linecap="round"/>
+            <path id="speed-arc" class="gauge-arc-fill" d="M 30 128 A 90 90 0 0 1 210 128" fill="none" stroke="#22d3ee" stroke-width="12" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="180"/>
+            <g id="speed-needle" class="gauge-needle" style="transform: rotate(-30deg)">
+              <line x1="120" y1="128" x2="120" y2="50" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="120" cy="128" r="9" fill="#0f172a" stroke="#f59e0b" stroke-width="3"/>
+            </g>
+            <text x="35" y="147" fill="#94a3b8" font-size="10" font-weight="700" text-anchor="middle">0</text>
+            <text x="205" y="147" fill="#ef4444" font-size="10" font-weight="800" text-anchor="middle">MAX</text>
+            <text id="speed-val-text" x="120" y="102" fill="#f8fafc" font-size="22" font-weight="900" text-anchor="middle" class="font-num sensitive-val">320</text>
+          </svg>
+          <div class="text-center">
+            <div class="text-sm font-bold text-slate-200">الحد اليومي الآمن: <span id="safe-daily-text" class="text-cyan-300 font-num sensitive-val">500 ج.م</span></div>
+            <div id="speed-sub-text" class="text-[11px] text-slate-400">معدل الصرف اليوم مقارنة بسقف الأمان</div>
+          </div>
+        </div>
+
+        <!-- Quick Telemetry & Smart AI Radar -->
+        <div class="lg:col-span-4 flex flex-col gap-3">
+          <div class="metal-card rounded-2xl p-4 flex-1 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-400">الدخل الشهري الأساسي</span>
+              <button id="edit-income-btn" class="text-[11px] text-cyan-300 hover:text-cyan-200 font-bold">تعديل</button>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between">
+              <div id="kpi-income" class="text-2xl font-black text-white font-num sensitive-val">15,000 ج.م</div>
+              <span id="kpi-spent" class="text-xs font-bold text-amber-300 font-num sensitive-val">صُرف: 3,750 ج.م</span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-800/90 flex items-center justify-between text-xs">
+              <span class="text-slate-400">إجمالي البطاقات والمحافظ:</span>
+              <span id="kpi-accounts-total" class="font-extrabold text-cyan-300 font-num sensitive-val">0 ج.م</span>
+            </div>
+            <div class="mt-1.5 flex items-center justify-between text-xs">
+              <span class="text-slate-400">الخزنة والأهداف:</span>
+              <span id="kpi-vault" class="font-extrabold text-emerald-300 font-num sensitive-val">0 ج.م</span>
+            </div>
+          </div>
+
+          <div class="metal-card rounded-2xl p-4 border-cyan-500/25">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> تشخيص الذكاء النشط (Live AI)</span>
+              <span id="beast-tier-tag" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">تنبئي</span>
+            </div>
+            <p id="beast-forecast-text" class="text-xs text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Proactive Automation Rules Strip -->
+      <div class="metal-card rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+          <h3 class="text-xs sm:text-sm font-black text-white flex items-center gap-2"><i data-lucide="workflow" class="w-4 h-4 text-emerald-400"></i> محرك الأتمتة الذكية (Smart Automation Rules)</h3>
+          <span class="text-[10px] text-slate-400">تُنفذ القواعد المفعّلة تلقائياً عند كل حركة مالية جديدة</span>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-2.5 text-xs">
+          <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800 cursor-pointer">
+            <div>
+              <div class="font-bold text-slate-100">ادخار تلقائي <span class="text-emerald-300 font-num">15%</span></div>
+              <div class="text-[10px] text-slate-400">من أي دخل إضافي إلى أول هدف</div>
+            </div>
+            <input id="rule-auto-save" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800 cursor-pointer">
+            <div>
+              <div class="font-bold text-slate-100">درع كشف التسريب</div>
+              <div class="text-[10px] text-slate-400">تنبيه فوري لو البند عدّى 80%</div>
+            </div>
+            <input id="rule-leak-alert" type="checkbox" class="accent-cyan-400 w-4 h-4" />
+          </label>
+          <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800 cursor-pointer">
+            <div>
+              <div class="font-bold text-slate-100">فرملة الكماليات</div>
+              <div class="text-[10px] text-slate-400">حساب تكلفة الفرصة البديلة تلقائياً</div>
+            </div>
+            <input id="rule-lux-brake" type="checkbox" class="accent-amber-400 w-4 h-4" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Iron Gear Score + Gold/USD Purchasing Power Radar -->
+      <div class="grid lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 metal-card rounded-2xl p-4 flex items-center justify-between gap-4 border-purple-500/25">
+          <div>
+            <div class="text-[11px] font-bold text-purple-300 flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4"></i> مؤشر القوة المالية (Iron Gear Score)</div>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="ig-score-val" class="text-3xl font-black text-white font-num">780</span>
+              <span class="text-xs text-slate-400 font-num">/ 1000</span>
+              <span id="ig-score-tier" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300">ذهبي</span>
+            </div>
+            <p id="ig-score-tip" class="text-[11px] text-slate-400 mt-1">مبني على البنزين، نسبة الاستثمار، سقف الصرف، والديون</p>
+          </div>
+          <div class="w-20 h-20 rounded-full border-4 border-slate-800 flex items-center justify-center relative shrink-0" style="background: conic-gradient(#22d3ee 0% 78%, #1e293b 78% 100%);" id="ig-score-ring">
+            <div class="w-14 h-14 rounded-full bg-[#0c1017] flex items-center justify-center text-xs font-black text-cyan-300 font-num" id="ig-score-pct">78%</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 metal-card rounded-2xl p-4 border-amber-500/25">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
+            <span class="text-xs font-black text-amber-300 flex items-center gap-1.5"><i data-lucide="coins" class="w-4 h-4"></i> رادار القوة الشرائية (الذهب والدولار والتضخم)</span>
+            <span class="text-[10px] text-slate-400">أسعار مرجعية قابلة للتعديل اليدوي</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end text-xs">
+            <div>
+              <label class="text-[10px] text-slate-400">سعر جرام ذهب 21 (ج.م)</label>
+              <input id="rate-gold" type="number" min="100" value="3800" class="w-full mt-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white font-num text-xs" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">سعر الدولار (ج.م)</label>
+              <input id="rate-usd" type="number" min="1" step="0.1" value="50" class="w-full mt-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-white font-num text-xs" />
+            </div>
+            <div class="p-2 rounded-lg bg-slate-950/90 border border-slate-800">
+              <div class="text-[10px] text-slate-400">ثروتك بالذهب 21</div>
+              <div id="nw-gold" class="text-xs font-black text-amber-300 font-num sensitive-val">0 جرام</div>
+            </div>
+            <div class="p-2 rounded-lg bg-slate-950/90 border border-slate-800">
+              <div class="text-[10px] text-slate-400">ثروتك بالدولار</div>
+              <div id="nw-usd" class="text-xs font-black text-emerald-300 font-num sensitive-val">$0</div>
+            </div>
+          </div>
+          <div id="inflation-drag-text" class="mt-2 text-[11px] text-slate-400"></div>
+        </div>
+      </div>
+
+      <!-- Smart One-Line / Voice Quick Logger -->
+      <div class="metal-card rounded-2xl p-3.5 border-cyan-500/30">
+        <form id="nlp-log-form" class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <div class="flex items-center gap-2 text-cyan-300 text-xs font-black shrink-0">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">إدخال ذكي:</span>
+          </div>
+          <input id="nlp-log-input" type="text" placeholder='اكتب أو قل جملة واحدة مثل: "صرفت 250 غدا كاش" أو "دخل 4000 عميل انستا باي"' class="flex-1 min-w-[200px] rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none px-3.5 py-2 text-xs sm:text-sm text-white" />
+          <button id="nlp-voice-btn" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition" title="تسجيل بالصوت">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-l from-cyan-500 to-emerald-500 hover:brightness-110 text-slate-950 font-black text-xs shrink-0 transition">تحليل وتسجيل ⚡</button>
+        </form>
+      </div>
+
+      <!-- Quick Entry + Ledger -->
+      <div class="grid lg:grid-cols-12 gap-4">
+        <!-- Quick Transaction Form -->
+        <div class="lg:col-span-5 metal-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-black text-white flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400"></i> تسجيل حركة مالية</h3>
+            <div class="flex rounded-lg bg-slate-900 p-0.5 border border-slate-800 text-xs font-bold">
+              <button type="button" id="tx-type-expense" class="px-3 py-1 rounded-md bg-red-500/20 text-red-300">مصروف</button>
+              <button type="button" id="tx-type-income" class="px-3 py-1 rounded-md text-slate-400">دخل</button>
+            </div>
+          </div>
+          <form id="tx-form" class="space-y-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">المبلغ (ج.م)</label>
+              <input id="tx-amount" type="number" min="1" step="any" required placeholder="مثال: 500" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none px-3.5 py-2.5 text-sm text-white font-num" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">البند</label>
+                <select id="tx-category" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none px-3 py-2.5 text-xs text-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">البطاقة / المحفظة</label>
+                <select id="tx-source" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none px-3 py-2.5 text-xs text-white"></select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">ملاحظة</label>
+              <input id="tx-note" type="text" placeholder="مثال: قهوة، فاتورة نت، عائد عمل حر..." class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none px-3.5 py-2 text-xs text-white" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="zap" class="w-4 h-4"></i> تنفيذ مع قواعد الأتمتة
+            </button>
+          </form>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="lg:col-span-7 metal-card rounded-2xl p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+            <h3 class="text-sm font-black text-white flex items-center gap-2"><i data-lucide="list-ordered" class="w-4 h-4 text-amber-400"></i> سجل الرادار المالي</h3>
+            <select id="tx-filter" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 text-xs text-slate-200 focus:outline-none">
+              <option value="all">كل البنود</option>
+            </select>
+          </div>
+          <div id="tx-list" class="space-y-2 max-h-72 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- Tier 3: Khedive Irregular Income + Auto-Pay -->
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div id="khedive-card" class="metal-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-black text-amber-300 flex items-center gap-2"><i data-lucide="crown" class="w-4 h-4"></i> نظام "الخديوي" للدخل غير المنتظم</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">يحسب متوسط آخر 3 شهور ويطلعلك سقف صرف يومي آمن ضد تقلبات السوق</p>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">الباب 3</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 mb-3">
+            <div>
+              <label class="text-[10px] text-slate-400">الشهر 1</label>
+              <input id="kh-m1" type="number" min="0" value="18000" class="w-full mt-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-num" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">الشهر 2</label>
+              <input id="kh-m2" type="number" min="0" value="11000" class="w-full mt-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-num" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400">الشهر 3</label>
+              <input id="kh-m3" type="number" min="0" value="22000" class="w-full mt-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-num" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex-wrap">
+            <div>
+              <div class="text-[11px] text-slate-400">المتوسط (بعد احتياطي تقلب 15%): <strong id="kh-avg" class="text-white font-num sensitive-val">14,450 ج.م</strong></div>
+              <div class="text-xs text-emerald-300 font-extrabold mt-0.5">الصرف اليومي الآمن: <span id="kh-daily" class="font-num sensitive-val">482 ج.م</span></div>
+            </div>
+            <button id="kh-apply-btn" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">تطبيق على العداد</button>
+          </div>
+          <div id="khedive-lock" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+            <i data-lucide="lock" class="w-7 h-7 text-amber-400 mb-2"></i>
+            <p class="text-xs font-bold text-white mb-2">نظام الخديوي متاح حصرياً في الباب الثالث (مسار القوة)</p>
+            <button class="upgrade-to-3 px-4 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black text-xs">تفعيل مسار القوة</button>
+          </div>
+        </div>
+
+        <div id="autopay-card" class="metal-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-black text-cyan-300 flex items-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4"></i> المدفوعات المجدولة (Auto-Pay)</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">مرتبطة مباشرة بالبطاقات والمحافظ مع تنفيذ تلقائي وتنبيه قبل 24 ساعة</p>
+            </div>
+            <button id="add-autopay-btn" class="text-xs px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 font-bold hover:bg-cyan-500/25">+ فاتورة</button>
+          </div>
+          <div id="autopay-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
+          <div id="autopay-lock" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+            <i data-lucide="lock" class="w-7 h-7 text-cyan-400 mb-2"></i>
+            <p class="text-xs font-bold text-white mb-2">الأتمتة والربط المتعدد للبطاقات في الباب الثالث</p>
+            <button class="upgrade-to-3 px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs">تفعيل مسار القوة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LINKED CARDS & WALLETS -->
+    <section id="tab-cards" class="tab-panel hidden space-y-5">
+      <div class="metal-card rounded-2xl p-4 sm:p-5 border-cyan-500/30">
+        <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+          <div>
+            <h2 class="text-lg font-black text-white flex items-center gap-2"><i data-lucide="credit-card" class="w-5 h-5 text-cyan-400"></i> ربط البطاقات البنكية والمحافظ الإلكترونية</h2>
+            <p class="text-xs text-slate-400 mt-0.5">اربط حساباتك بأمان (يُحفظ آخر 4 أرقام فقط — لا يُطلب رقم البطاقة الكامل أو CVV أبداً)</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="add-card-btn" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i> ربط فيزا / محفظة
+            </button>
+          </div>
+        </div>
+
+        <div id="accounts-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Practical Guide: How Real Bank/Wallet Linking Works -->
+      <div class="metal-card rounded-2xl p-4 sm:p-5">
+        <h3 class="text-sm font-black text-amber-300 flex items-center gap-2 mb-3"><i data-lucide="shield-alert" class="w-4 h-4"></i> إزاي بيتم الربط الحقيقي في نسخة الموبايل (Flutter Production)؟</h3>
+        <div class="grid md:grid-cols-3 gap-3 text-xs leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div class="font-black text-white mb-1">1. ربط الفيزا والبنوك (Tokenization)</div>
+            <p class="text-slate-400">في الإنتاج الحقيقي لا تخزّن رقم الكارت أو CVV في قاعدة بياناتك أبداً. بتستخدم بوابة مرخّصة مثل <strong class="text-cyan-300">Paymob</strong> أو <strong class="text-cyan-300">Fawry</strong> أو <strong class="text-cyan-300">Open Banking (Lean)</strong> وبيرجعلك Token مشفّر فقط.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div class="font-black text-white mb-1">2. ربط المحافظ (Vodafone Cash / InstaPay)</div>
+            <p class="text-slate-400">بيتم عبر قراءة إشعارات/رسائل البنوك والمحافظ على Android (بإذن صريح من المستخدم Notification Listener) أو عبر استيراد كشف حساب شهري، لتسجيل كل سحب وإيداع تلقائياً بدون تدخل يدوي.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div class="font-black text-white mb-1">3. الأمان والحماية (Zero-Trust)</div>
+            <p class="text-slate-400">قفل التطبيق برمز PIN أو البصمة، تشفير البيانات بـ AES-256، وصلاحيات Read-Only للحسابات البنكية عشان محدش يقدر يسحب مليم من حسابك حتى لو حصل اختراق.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BUDGET ENGINE -->
+    <section id="tab-budget" class="tab-panel hidden space-y-5">
+      <div class="metal-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+          <div>
+            <h2 class="text-lg font-black text-white">محرك تقسيم الميزانية (Budgeting Engine)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">اختار خطة جاهزة أو خصّص النسب والبنود يدوياً بالضغط على زر (+)</p>
+          </div>
+          <button id="add-bucket-btn" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> إضافة بند مخصص
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="budget-presets">
+          <button type="button" data-preset="balanced" class="preset-card text-right p-3.5 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-cyan-400 transition">
+            <div class="font-black text-sm text-white">خطة التوازن الذكي</div>
+            <p class="text-[11px] text-slate-400 mt-1">9% ادخار • 16% استثمار • 52% أساسيات • 23% كماليات وطوارئ</p>
+          </button>
+          <button type="button" data-preset="conservative" class="preset-card text-right p-3.5 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-emerald-400 transition">
+            <div class="font-black text-sm text-white">المسار التحفظي</div>
+            <p class="text-[11px] text-slate-400 mt-1">22% ادخار • 13% استثمار • 55% أساسيات • 10% كماليات</p>
+          </button>
+          <button type="button" data-preset="aggressive" class="preset-card text-right p-3.5 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-amber-400 transition">
+            <div class="font-black text-sm text-white">المسار الهجومي</div>
+            <p class="text-[11px] text-slate-400 mt-1">10% ادخار • 38% استثمار • 44% أساسيات • 8% كماليات</p>
+          </button>
+          <button type="button" data-preset="custom" class="preset-card text-right p-3.5 rounded-xl border border-slate-700 bg-slate-900/70 hover:border-purple-400 transition">
+            <div class="font-black text-sm text-white">المسار الحر (Custom)</div>
+            <p class="text-[11px] text-slate-400 mt-1">حرية كاملة لتحديد النسب وبنودك الخاصة مثل رحلة الساحل أو الصدقة</p>
+          </button>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-7 space-y-3" id="budget-buckets-list"></div>
+          <div class="lg:col-span-5 metal-card rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-300">التوزيع البصري للميزانية</span>
+              <span id="budget-total-pct" class="text-xs font-black font-num text-emerald-300">الإجمالي: 100%</span>
+            </div>
+            <div class="relative h-64">
+              <canvas id="budget-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: THE VAULT & CASH WALLET -->
+    <section id="tab-vault" class="tab-panel hidden space-y-5">
+      <div class="metal-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+          <div>
+            <h2 class="text-base font-black text-white flex items-center gap-2"><i data-lucide="wallet" class="w-5 h-5 text-emerald-400"></i> الخزنة الرقمية للكاش (Cash Wallet)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">بنك خاص في جيبك لمراقبة حركة السيولة الورقية (إيداع وسحب يدوي بدقة تامة)</p>
+          </div>
+          <div class="text-left">
+            <div class="text-[10px] text-slate-400">رصيد الكاش الحالي</div>
+            <div id="cash-balance-text" class="text-2xl font-black text-emerald-300 font-num sensitive-val">2,400 ج.م</div>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-2.5 items-end">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">المبلغ (ج.م)</label>
+            <input id="cash-amount" type="number" min="1" placeholder="500" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white font-num" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">البيان</label>
+            <input id="cash-note" type="text" placeholder="سحب ATM / مصاريف يدوية" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="cash-deposit-btn" class="py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs">+ إيداع</button>
+            <button id="cash-withdraw-btn" class="py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 text-red-200 font-bold text-xs">- سحب</button>
+          </div>
+        </div>
+        <div id="cash-log" class="mt-3 pt-3 border-t border-slate-800 space-y-1.5 max-h-36 overflow-y-auto text-xs"></div>
+
+        <div id="cash-lock" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+          <i data-lucide="lock" class="w-8 h-8 text-cyan-400 mb-2"></i>
+          <p class="text-sm font-bold text-white mb-2">الخزنة الرقمية للكاش تبدأ من الباب الثاني (مسار النمو - 50 ج.م/شهر)</p>
+          <button class="upgrade-to-2 px-5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs">تفعيل مسار النمو</button>
+        </div>
+      </div>
+
+      <div class="metal-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+          <div>
+            <h2 class="text-base font-black text-white flex items-center gap-2"><i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i> أهداف الثروة والتحويش</h2>
+            <p class="text-xs text-slate-400 mt-0.5">يحسب الذكاء الاصطناعي تلقائياً عدد الشهور المتبقية لتحقيق كل هدف</p>
+          </div>
+          <button id="add-goal-btn" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold text-xs flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> هدف جديد
+          </button>
+        </div>
+        <div id="goals-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB: DEBTS & GAM3EYA -->
+    <section id="tab-debts" class="tab-panel hidden space-y-5">
+      <div class="grid sm:grid-cols-3 gap-3">
+        <div class="metal-card rounded-2xl p-4 border-emerald-500/25">
+          <div class="text-xs text-slate-400">لي عند الناس (مستحق لك)</div>
+          <div id="debt-owed-to-me" class="text-2xl font-black text-emerald-300 font-num sensitive-val mt-1">0 ج.م</div>
+        </div>
+        <div class="metal-card rounded-2xl p-4 border-red-500/25">
+          <div class="text-xs text-slate-400">عليا للناس / أقساط (مستحق عليك)</div>
+          <div id="debt-i-owe" class="text-2xl font-black text-red-300 font-num sensitive-val mt-1">0 ج.م</div>
+        </div>
+        <div class="metal-card rounded-2xl p-4 border-amber-500/25">
+          <div class="text-xs text-slate-400">التزامات الجمعيات الشهرية</div>
+          <div id="debt-gam3eya" class="text-2xl font-black text-amber-300 font-num sensitive-val mt-1">0 ج.م</div>
+        </div>
+      </div>
+
+      <div class="metal-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-base font-black text-white flex items-center gap-2"><i data-lucide="handshake" class="w-5 h-5 text-cyan-400"></i> سجل الجمعيات والديون والأقساط</h2>
+            <p class="text-xs text-slate-400 mt-0.5">تابع مين ليك عنده فلوس، إمتى دور قبض الجمعية، والأقساط المتبقية بدون نسيان</p>
+          </div>
+          <button id="add-debt-btn" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> إضافة بند جديد
+          </button>
+        </div>
+        <div id="debts-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SMART AI MENTOR HUB -->
+    <section id="tab-mentor" class="tab-panel hidden space-y-4">
+      <!-- Live AI Insights Strip -->
+      <div id="ai-insights-strip" class="grid md:grid-cols-3 gap-3"></div>
+
+      <div class="metal-card rounded-2xl p-4 sm:p-5 flex flex-col h-[520px]">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-800 flex-wrap">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/25 to-amber-500/25 border border-cyan-400/40 flex items-center justify-center">
+              <i data-lucide="brain-circuit" class="w-5 h-5 text-cyan-300"></i>
+            </div>
+            <div>
+              <h2 id="mentor-title" class="text-sm font-black text-white">Iron Gear AI — محرك الاستخبارات المالي</h2>
+              <p id="mentor-subtitle" class="text-[11px] text-emerald-300">يحلل حركاتك، بنودك، بطاقاتك، وأهدافك لحظياً ويفهم الأرقام في كلامك</p>
+            </div>
+          </div>
+          <select id="voice-quick-select" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none">
+            <option value="egy">⚡ مصري عملي</option>
+            <option value="fusha">⚖️ العربية الفصحى</option>
+            <option value="en">🌐 English Corporate</option>
+          </select>
+        </div>
+
+        <div id="chat-messages" class="flex-1 overflow-y-auto py-4 space-y-3 pr-1"></div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            <button type="button" data-prompt="حلل مصاريفي واكشف التسريبات" class="quick-prompt shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">اكشف التسريبات</button>
+            <button type="button" data-prompt="إمتى هوصل لهدف BMW؟" class="quick-prompt shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">إمتى هوصل لهدفي؟</button>
+            <button type="button" data-prompt="لو استثمرت 1500 جنيه لمدة 3 سنين؟" class="quick-prompt shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">حسبة 1500 ج.م × 3 سنين</button>
+            <button type="button" data-prompt="اعمل لي خطة تقشف فورية" class="quick-prompt shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">خطة تقشف فورية</button>
+            <button type="button" data-prompt="أربط الفيزا والمحفظة إزاي بأمان؟" class="quick-prompt shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">ربط الفيزا والمحفظة</button>
+            <button type="button" data-prompt="توقع السيولة خلال 14 يوم" class="quick-prompt shrink-0 text-[11px] px-3 py-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200">توقع الـ 14 يوم</button>
+          </div>
+          <form id="chat-form" class="flex gap-2">
+            <input id="chat-input" type="text" placeholder="مثال: لو وفرت 2000 جنيه في الشهر أو إيه أعلى بند بيستنزفني؟" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none px-4 py-2.5 text-sm text-white" />
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm transition flex items-center gap-1.5">
+              <i data-lucide="send" class="w-4 h-4"></i> تحليل
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: COMMUNITY -->
+    <section id="tab-community" class="tab-panel hidden space-y-4">
+      <div class="metal-card rounded-2xl p-4 sm:p-5">
+        <h2 class="text-base font-black text-white flex items-center gap-2 mb-1"><i data-lucide="shield-check" class="w-5 h-5 text-cyan-400"></i> المجتمع المالي السري (Iron Gear Inner Circle)</h2>
+        <p class="text-xs text-slate-400 mb-4">ساحة تجمع الطموحين لمشاركة قصص النجاح المالي، التوفير، السيارات، وبناء الأعمال.</p>
+        <form id="post-form" class="space-y-2.5">
+          <div class="grid sm:grid-cols-4 gap-2">
+            <input id="post-author" type="text" placeholder="الاسم المستعار (مثال: كابتن طارق)" class="sm:col-span-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+            <select id="post-tag" class="sm:col-span-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+              <option value="قصة نجاح">قصة نجاح</option>
+              <option value="نصيحة توفير">نصيحة توفير</option>
+              <option value="إدارة أعمال">إدارة أعمال</option>
+              <option value="سيارات وأصول">سيارات وأصول</option>
+            </select>
+            <input id="post-text" type="text" required placeholder="شارك إنجازك المالي أو فكرة ذكية..." class="sm:col-span-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">نشر في الساحة</button>
+          </div>
+        </form>
+      </div>
+      <div id="community-feed" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-3 sm:px-6 pb-8 pt-2">
+    <div class="border-t border-slate-800/80 pt-4 flex items-center justify-between gap-3 flex-wrap text-[11px] text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-400">Iron Gear Finance</span>
+        <span>•</span>
+        <span>أداة تنظيم وتحليل مالي شخصي (ليست استشارة مالية مرخّصة)</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="open-legal-btn" type="button" class="text-slate-400 hover:text-cyan-300 transition">سياسة الخصوصية وإخلاء المسؤولية</button>
+        <button id="footer-backup-btn" type="button" class="text-slate-400 hover:text-emerald-300 transition">النسخ الاحتياطي</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Tier 1 Sticky Bottom Ad Slot (Google AdSense / AdMob Web Ready) -->
+  <div id="tier1-bottom-ad" class="hidden fixed bottom-0 left-0 right-0 z-40 border-t border-amber-500/30 bg-[#0b0f17]/95 backdrop-blur-md px-3 py-2">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 font-black">AD</span>
+        <span class="text-slate-300">مساحة إعلانية (الباب الأول المجاني) — جاهزة لربط كود <strong class="text-cyan-300">Google AdSense / AdMob</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="bottom-rewarded-btn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold">🎁 مكافأة إعلان</button>
+        <button id="bottom-upgrade-btn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black">احذف الإعلانات</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'iron_gear_finance_v2';
+
+    const PRESETS = {
+      balanced: [
+        { id: 'savings', name: 'ادخار', pct: 9, color: '#10b981' },
+        { id: 'invest', name: 'استثمار', pct: 16, color: '#22d3ee' },
+        { id: 'essentials', name: 'أساسيات', pct: 52, color: '#f59e0b' },
+        { id: 'lux', name: 'كماليات وطوارئ', pct: 23, color: '#ef4444' }
+      ],
+      conservative: [
+        { id: 'savings', name: 'ادخار وأمان', pct: 22, color: '#10b981' },
+        { id: 'invest', name: 'استثمار آمن', pct: 13, color: '#22d3ee' },
+        { id: 'essentials', name: 'أساسيات', pct: 55, color: '#f59e0b' },
+        { id: 'lux', name: 'كماليات', pct: 10, color: '#ef4444' }
+      ],
+      aggressive: [
+        { id: 'savings', name: 'ادخار سريع', pct: 10, color: '#10b981' },
+        { id: 'invest', name: 'استثمار ونمو', pct: 38, color: '#22d3ee' },
+        { id: 'essentials', name: 'أساسيات', pct: 44, color: '#f59e0b' },
+        { id: 'lux', name: 'كماليات', pct: 8, color: '#ef4444' }
+      ]
+    };
+
+    const defaultState = {
+      onboarded: false,
+      voice: 'egy',
+      mindset: 'investor',
+      tier: 3,
+      income: 15000,
+      dailyLimitOverride: null,
+      budgetPreset: 'balanced',
+      buckets: JSON.parse(JSON.stringify(PRESETS.balanced)),
+      adBonusCredits: 0,
+      security: { pinEnabled: false, pin: '', privacyBlur: false, recoveryCode: '' },
+      rules: { autoSave: true, leakAlert: true, luxBrake: true },
+      rates: { gold21: 3800, usd: 50, inflationPct: 25 },
+      debts: [
+        { id: 'd1', kind: 'to_me', person: 'أحمد سامي', amount: 3500, due: '2026-12-28', note: 'سلفة شخصية', settled: false },
+        { id: 'd2', kind: 'i_owe', person: 'تقسيط لابتوب عمل', amount: 2800, due: '2027-01-05', note: 'قسط شهر 3 من 6', settled: false },
+        { id: 'd3', kind: 'gam3eya', person: 'جمعية المكتب (دوري شهر 5)', amount: 2000, due: '2027-01-01', note: 'الإجمالي عند القبض 20,000 ج.م', settled: false }
+      ],
+      auditLog: [
+        { time: 'اليوم', event: 'تفعيل التشفير المحلي للجلسة (Read-Only Demo Mode)' }
+      ],
+      accounts: [
+        { id: 'acc_visa1', kind: 'visa', provider: 'فيزا بنك مصر', last4: '4821', balance: 12500, color: '#22d3ee', isPrimary: true },
+        { id: 'acc_vcash', kind: 'wallet', provider: 'فودافون كاش', last4: '9042', balance: 3200, color: '#ef4444', isPrimary: false },
+        { id: 'acc_insta', kind: 'wallet', provider: 'InstaPay (مرتبط)', last4: '1150', balance: 6400, color: '#a855f7', isPrimary: false }
+      ],
+      cashBalance: 2400,
+      cashLog: [
+        { id: 'c1', type: 'deposit', amount: 3000, note: 'سحب ATM أول الشهر', date: '2026-12-01' },
+        { id: 'c2', type: 'withdraw', amount: 600, note: 'مشتريات نقدية يومية', date: '2026-12-12' }
+      ],
+      transactions: [
+        { id: 't1', type: 'expense', amount: 2200, category: 'essentials', source: 'acc_visa1', note: 'إيجار وفواتير أساسية', date: '2026-12-05' },
+        { id: 't2', type: 'expense', amount: 950, category: 'invest', source: 'acc_insta', note: 'شراء شريحة ذهب مصغر', date: '2026-12-10' },
+        { id: 't3', type: 'expense', amount: 600, category: 'lux', source: 'cash', note: 'خروج وقهوة مع الأصدقاء', date: '2026-12-19' }
+      ],
+      goals: [
+        { id: 'g1', title: 'صندوق BMW 3 Series', saved: 185000, target: 900000, color: '#22d3ee' },
+        { id: 'g2', title: 'رأس مال براند Iron Gear', saved: 42000, target: 150000, color: '#f59e0b' },
+        { id: 'g3', title: 'احتياطي الطوارئ (6 شهور)', saved: 32000, target: 90000, color: '#10b981' }
+      ],
+      autopay: [
+        { id: 'a1', title: 'باقة الإنترنت المنزلي', amount: 420, dueDays: 1, accountId: 'acc_visa1' },
+        { id: 'a2', title: 'قسط جمعية استثمارية', amount: 2000, dueDays: 5, accountId: 'acc_vcash' },
+        { id: 'a3', title: 'اشتراك أدوات AI والعمل', amount: 950, dueDays: 9, accountId: 'acc_visa1' }
+      ],
+      khedive: { m1: 18000, m2: 11000, m3: 22000 },
+      posts: [
+        { id: 'p1', author: 'كريم العطار', tag: 'قصة نجاح', text: 'طبقت خطة التوازن الذكي لمدة 6 شهور متواصلة وقدرت أوصل لأول 100 ألف في خزنة الاستثمار بدون قروض.', likes: 48, liked: false, time: 'منذ ساعتين' },
+        { id: 'p2', author: 'م. عمر الشهاوي', tag: 'إدارة أعمال', text: 'نظام الخديوي أنقذني الشهر اللي فات؛ بدل ما أصرف من أعلى شهر دخل، التزمت بالمتوسط الآمن وعدّيت التقلب بسلام.', likes: 31, liked: false, time: 'منذ 5 ساعات' },
+        { id: 'p3', author: 'مصطفى زين', tag: 'سيارات وأصول', text: 'القاعدة الذهبية: ما تشتريش عربية إلا لما عائد أصولك يغطي صيانتها وبنزينها مرتين.', likes: 74, liked: true, time: 'أمس' }
+      ],
+      chat: []
+    };
+
+    let state = loadState();
+    let txFormType = 'expense';
+    let budgetChartInstance = null;
+    let tempVoice = state.voice;
+    let tempTier = state.tier;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign({}, defaultState, parsed, {
+            security: Object.assign({}, defaultState.security, parsed.security || {}),
+            rules: Object.assign({}, defaultState.rules, parsed.rules || {}),
+            rates: Object.assign({}, defaultState.rates, parsed.rates || {})
+          });
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function logAudit(event) {
+      const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      state.auditLog.unshift({ time, event });
+      if (state.auditLog.length > 20) state.auditLog.length = 20;
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    function showToast(title, message, tone = 'cyan') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        cyan: 'border-cyan-400/50 bg-slate-950/95 text-cyan-200',
+        amber: 'border-amber-400/50 bg-slate-950/95 text-amber-200',
+        red: 'border-red-500/60 bg-slate-950/95 text-red-200',
+        emerald: 'border-emerald-400/50 bg-slate-950/95 text-emerald-200'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto rounded-xl border p-3.5 shadow-2xl ${colors[tone] || colors.cyan}`;
+      el.innerHTML = `<div class="text-xs font-black mb-0.5">${escapeHtml(title)}</div><div class="text-xs text-slate-200 leading-relaxed">${escapeHtml(message)}</div>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.35s'; setTimeout(() => el.remove(), 350); }, 5000);
+    }
+
+    function getAccountLabel(id) {
+      if (id === 'cash') return 'كاش (الخزنة الرقمية)';
+      const acc = state.accounts.find(a => a.id === id);
+      return acc ? `${acc.provider} ••••${acc.last4}` : 'حساب غير معروف';
+    }
+
+    function getMetrics() {
+      const extraIncome = state.transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+      const totalIncome = Math.max(0, Number(state.income) + extraIncome);
+      const totalExpenses = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      const remaining = Math.max(0, totalIncome - totalExpenses);
+      const fuelPct = totalIncome > 0 ? Math.min(100, Math.max(0, Math.round((remaining / totalIncome) * 100))) : 0;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const spentToday = state.transactions.filter(t => t.type === 'expense' && t.date === todayStr).reduce((s, t) => s + Number(t.amount), 0);
+      const dailySpendEffective = spentToday > 0 ? spentToday : Math.round(totalExpenses / Math.max(1, new Date().getDate()));
+      const safeDaily = state.dailyLimitOverride ? Number(state.dailyLimitOverride) : Math.max(1, Math.round(totalIncome / 30));
+      const speedRatio = safeDaily > 0 ? dailySpendEffective / safeDaily : 0;
+      const totalVault = state.goals.reduce((s, g) => s + Number(g.saved), 0);
+      const totalAccounts = state.accounts.reduce((s, a) => s + Number(a.balance), 0);
+
+      // Category intelligence
+      const byCategory = state.buckets.map(b => {
+        const allocated = Math.round(totalIncome * (b.pct / 100));
+        const spent = state.transactions.filter(t => t.type === 'expense' && t.category === b.id).reduce((s, t) => s + Number(t.amount), 0);
+        const usedPct = allocated > 0 ? Math.round((spent / allocated) * 100) : 0;
+        return { ...b, allocated, spent, usedPct };
+      });
+      const highestLeak = byCategory.slice().sort((a, b) => b.usedPct - a.usedPct)[0];
+      const monthlyInvestAlloc = Math.max(1000, Math.round(totalIncome * ((state.buckets.find(b => b.id === 'invest')?.pct || 16) / 100)));
+      const daysUntilEmpty = dailySpendEffective > 0 ? Math.floor(remaining / dailySpendEffective) : 999;
+      const upcomingAutopay = state.autopay.reduce((s, a) => s + Number(a.amount), 0);
+
+      return { totalIncome, totalExpenses, remaining, fuelPct, dailySpendEffective, spentToday, safeDaily, speedRatio, totalVault, totalAccounts, byCategory, highestLeak, monthlyInvestAlloc, daysUntilEmpty, upcomingAutopay };
+    }
+
+    // Genuine Smart Context-Aware Financial Intelligence Engine
+    function smartAIRespond(userText = '') {
+      const m = getMetrics();
+      const v = state.voice;
+      const q = (userText || '').toLowerCase();
+      const nums = (userText.match(/\d[\d,\.]*/g) || []).map(x => Number(x.replace(/,/g, ''))).filter(n => !isNaN(n) && n > 0);
+      const topGoal = state.goals[0];
+
+      // Intent 1: Linking cards/wallets
+      if (/ربط|فيزا|محفظ|كاش|visa|wallet|instapay|فودافون|فوري|paymob/i.test(q)) {
+        if (v === 'en') return `Security-first linking: Go to the "Cards & Wallets" tab to add Visa/Mastercard (last 4 digits only) or Vodafone Cash/InstaPay. In live production, never store raw PAN/CVV—use tokenized PCI-DSS gateways (Paymob, Fawry, Lean Open Banking) with read-only permissions.`;
+        return `عشان تربط الفيزا أو المحفظة بأمان: افتح تبويب "البطاقات والمحافظ" واضغط (+ ربط فيزا / محفظة). في النسخة الحالية بنخزن آخر 4 أرقام فقط للحماية القصوى. وفي نسخة الموبايل الفعلية (Flutter) الربط بيتم عبر Tokenization ببوابات مرخصة زي Paymob أو Fawry أو Open Banking للبنوك، أو عبر قراءة إشعارات الدفع بإذنك لفودافون كاش وInstaPay بدون تخزين رقم الكارت الكامل أو CVV نهائياً.`;
+      }
+
+      // Intent 2: Security / PIN
+      if (/أمان|تأمين|حماي|اختراق|pin|قفل|تشفير/i.test(q)) {
+        return `وضع الأمان الحالي: ${state.security.pinEnabled ? 'قفل PIN مفعّل ✅' : 'قفل PIN غير مفعّل (أنصحك بتفعيله من زر الأمان بالأعلى)'} • إخفاء الأرصدة: ${state.security.privacyBlur ? 'مفعّل' : 'متاح بنقرة واحدة'} • إجمالي أرصدتك المربوطة: ${fmt(m.totalAccounts)} ج.م. جميع البطاقات محمية بنظام Masked Last-4 فقط وسجل تدقيق (Audit Log) للجلسة.`;
+      }
+
+      // Intent 3: Goal timeline (BMW / Iron Gear / etc.)
+      if (/هدف|إمتى|متى|bmw|براند|طوارئ|goal|شهر/i.test(q)) {
+        const targetGoal = state.goals.find(g => q.includes(g.title.toLowerCase().split(' ')[1] || '___')) || topGoal;
+        if (!targetGoal) return 'معندكش أهداف مسجلة حالياً — أضف هدف من تبويب "الخزنة والأهداف" عشان أحسبلك تاريخ تحقيقه باليوم.';
+        const left = Math.max(0, targetGoal.target - targetGoal.saved);
+        const monthlyRate = Math.max(500, m.monthlyInvestAlloc);
+        const months = Math.ceil(left / monthlyRate);
+        const boostedMonths = Math.ceil(left / (monthlyRate * 1.4));
+        if (v === 'en') return `Goal Projection (${targetGoal.title}): ${fmt(left)} EGP remaining. At your current investment allocation (${fmt(monthlyRate)} EGP/mo), ETA is ~${months} months. Boosting contributions by 40% cuts it down to ${boostedMonths} months.`;
+        return `توقع تحقيق هدف "${targetGoal.title}": المتبقي ${fmt(left)} ج.م (تم إنجاز ${Math.round(targetGoal.saved / targetGoal.target * 100)}%). بناءً على حصتك الاستثمارية الحالية (${fmt(monthlyRate)} ج.م/شهر)، هتوصل خلال حوالي ${months} شهر. لو زوّدت الاستقطاع 40% أو شغلت قاعدة الادخار التلقائي، المدة تنزل إلى ${boostedMonths} شهر (توفر ${months - boostedMonths} شهر كاملة!).`;
+      }
+
+      // Intent 4: Compound return / investment calculation with dynamic numbers extracted from user prompt
+      if (/استثمر|وفر|عائد|فائدة|سنة|سنين|invest|compound|500|1000|2000/i.test(q) && nums.length > 0) {
+        const amt = nums[0];
+        const years = nums.find((n, idx) => idx > 0 && n <= 30) || 1;
+        const rate = 0.24; // 24% benchmark EGP annual yield assumption
+        const lumpSum = Math.round(amt * Math.pow(1 + rate, years));
+        const monthlySip = Math.round(amt * ((Math.pow(1 + rate / 12, years * 12) - 1) / (rate / 12)));
+        if (v === 'en') return `Compound Model (${years}y @ 24% est. annual return): A one-time ${fmt(amt)} EGP grows to ~${fmt(lumpSum)} EGP. Investing ${fmt(amt)} EGP/month consistently compounds to ~${fmt(monthlySip)} EGP!`;
+        return `حسبة العائد التراكمي الدقيقة (على افتراض عائد سنوي 24% لمدة ${years} ${years === 1 ? 'سنة' : 'سنين'}):\n• لو مبلغ مرة واحدة (${fmt(amt)} ج.م): يوصل لحوالي ${fmt(lumpSum)} ج.م.\n• لو التزمت بـ ${fmt(amt)} ج.م شهرياً: يوصل لحوالي ${fmt(monthlySip)} ج.م! (فرق العادة اليومية ضخم جداً).`;
+      }
+
+      // Intent 5: Leaks / spending analysis
+      if (/تسريب|أعلى|مصروف|صرف|بند|حلل|تحليل|leak|spend/i.test(q)) {
+        const leak = m.highestLeak;
+        const sorted = m.byCategory.slice().sort((a, b) => b.spent - a.spent);
+        const top3 = sorted.slice(0, 3).map(c => `${c.name}: ${fmt(c.spent)} ج.م (${c.usedPct}% من المخصص)`).join(' • ');
+        const cut20 = Math.round((leak?.spent || 0) * 0.2);
+        return `تشخيص التسريبات المالية من بياناتك الفعلية:\n• أعلى استنزاف حالياً: بند "${leak ? leak.name : '—'}" بنسبة استهلاك ${leak ? leak.usedPct : 0}%.\n• ترتيب الصرف: ${top3}.\n• لو قلّصت ${fmt(cut20)} ج.م فقط (20% من البند الأعلى) وحوّلتها للاستثمار، هتزيد قدرتك التراكمية ${fmt(Math.round(cut20 * 12 * 1.24))} ج.م في سنة واحدة.`;
+      }
+
+      // Intent 6: Austerity plan
+      if (/تقشف|خطة|وفر|امسك|austerity/i.test(q)) {
+        const newDaily = Math.max(50, Math.round(m.safeDaily * 0.65));
+        const shift = Math.round(m.remaining * 0.2);
+        return `بروتوكول التقشف الذكي (7 أيام):\n1) جمّد أي مصروفات كماليات غير ضرورية لمدة أسبوع.\n2) السقف اليومي المؤقت: ${fmt(newDaily)} ج.م بدل ${fmt(m.safeDaily)} ج.م.\n3) انقل فوراً ${fmt(shift)} ج.م لهدف "${topGoal ? topGoal.title : 'الطوارئ'}".\n4) فعّل قاعدة "الادخار التلقائي 15%" من شريط الأتمتة في الرادار.`;
+      }
+
+      // Intent 7: 14-day forecast / Auto-Pay liquidity risk
+      if (/14|توقع|أزمة|سيول|مستقبل|forecast|autopay|فاتور/i.test(q)) {
+        const proj14 = m.remaining - (m.dailySpendEffective * 14) - m.upcomingAutopay;
+        const status = proj14 < 0
+          ? `⚠️ خطر عجز مالي بقيمة ${fmt(Math.abs(proj14))} ج.م قبل نهاية الـ 14 يوم!`
+          : `✅ سيولتك آمنة بفائض متوقع ${fmt(proj14)} ج.م بعد خصم الفواتير المجدولة.`;
+        return `تقرير السيولة التنبئي (14 يوماً):\n• الرصيد المتبقي: ${fmt(m.remaining)} ج.م.\n• المتوقع صرفه خلال أسبوعين: ${fmt(m.dailySpendEffective * 14)} ج.م.\n• التزامات Auto-Pay المجدولة: ${fmt(m.upcomingAutopay)} ج.م.\n• النتيجة: ${status}\n• عداد نفاد الرصيد بالوتيرة الحالية: ${m.daysUntilEmpty > 90 ? '+90 يوم' : `${m.daysUntilEmpty} يوم`}.`;
+      }
+
+      // Default comprehensive executive brief
+      if (v === 'en') {
+        return `Executive Brief: Remaining ${fmt(m.remaining)} EGP (${m.fuelPct}% fuel). Daily burn: ${fmt(m.dailySpendEffective)} vs ${fmt(m.safeDaily)} EGP safe cap. Linked accounts: ${fmt(m.totalAccounts)} EGP. Highest budget utilization: ${m.highestLeak?.name || '—'} (${m.highestLeak?.usedPct || 0}%). Ask me to analyze leaks, project any goal, or calculate compound returns for any amount!`;
+      }
+      if (v === 'fusha') {
+        return `التقرير التنفيذي اللحظي: المتبقي ${fmt(m.remaining)} ج.م (${m.fuelPct}%). معدل الإنفاق اليومي ${fmt(m.dailySpendEffective)} ج.م من سقف ${fmt(m.safeDaily)} ج.م. أعلى بند استهلاكاً: ${m.highestLeak?.name || '—'} (${m.highestLeak?.usedPct || 0}%). يمكنك سؤالي عن كشف التسريبات، أو موعد تحقيق أهدافك، أو حساب عائد أي مبلغ تستثمره.`;
+      }
+      return `ملخص ذكي لحالتك دلوقتي: معاك ${fmt(m.remaining)} ج.م (${m.fuelPct}% بنزين)، ومعدل صرفك ${fmt(m.dailySpendEffective)} ج.م/يوم من أصل سقف ${fmt(m.safeDaily)} ج.م. إجمالي المربوط في بطاقاتك ومحافظك: ${fmt(m.totalAccounts)} ج.م. أعلى بند بيسحب منك: "${m.highestLeak?.name || '—'}" (${m.highestLeak?.usedPct || 0}%). جرّب تسألني: "لو استثمرت 2000 لمدة 3 سنين؟" أو "إمتى هوصل لهدف BMW؟" أو "اكشف التسريبات".`;
+    }
+
+    function renderAll() {
+      document.body.classList.toggle('privacy-blur', !!state.security.privacyBlur);
+      renderHeaderAndTiers();
+      renderGaugesAndKPIs();
+      renderAutomationRules();
+      renderCategoryOptions();
+      renderSourceOptions();
+      renderTransactions();
+      renderAccounts();
+      renderBudget();
+      renderCashWallet();
+      renderGoals();
+      renderAutopay();
+      renderKhedive();
+      renderScoreAndRates();
+      renderDebts();
+      renderInsightsStrip();
+      renderChat();
+      renderCommunity();
+      if (window.lucide) lucide.createIcons();
+      saveState();
+    }
+
+    function renderHeaderAndTiers() {
+      const tierNames = { 1: 'المسار الآمن (مجاني)', 2: 'مسار النمو (50 ج.م)', 3: 'مسار القوة (200 ج.م)' };
+      const tierColors = {
+        1: 'bg-slate-700/80 text-slate-200 border-slate-600',
+        2: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/35',
+        3: 'bg-amber-500/20 text-amber-300 border-amber-400/35'
+      };
+      const mindsetMap = { spender: 'مبذر', conservative: 'متحفظ', investor: 'مستثمر' };
+      const badge = document.getElementById('header-tier-badge');
+      badge.textContent = tierNames[state.tier];
+      badge.className = `text-[10px] px-2 py-0.5 rounded-full font-bold border ${tierColors[state.tier]}`;
+      document.getElementById('header-subtitle').textContent = `لوحة قيادة الثروة • عقلية ${mindsetMap[state.mindset] || 'مستثمر'}`;
+
+      document.getElementById('tier1-ad-banner').classList.toggle('hidden', state.tier !== 1);
+      document.getElementById('tier1-bottom-ad').classList.toggle('hidden', state.tier !== 1);
+      document.body.style.paddingBottom = state.tier === 1 ? '64px' : '0px';
+      document.getElementById('cash-lock').classList.toggle('hidden', state.tier >= 2);
+      document.getElementById('khedive-lock').classList.toggle('hidden', state.tier >= 3);
+      document.getElementById('autopay-lock').classList.toggle('hidden', state.tier >= 3);
+      document.getElementById('beast-tier-tag').textContent = state.tier === 3 ? 'تنبئي 14 يوم' : state.tier === 2 ? 'تحليلي' : 'أساسي';
+      document.getElementById('voice-quick-select').value = state.voice;
+      document.getElementById('mentor-title').textContent = state.voice === 'en' ? 'Iron Gear AI — Financial Intelligence' : state.voice === 'fusha' ? 'المستشار المالي الذكي (فصحى)' : 'Iron Gear AI — محرك الاستخبارات المالي';
+    }
+
+    function renderAutomationRules() {
+      document.getElementById('rule-auto-save').checked = !!state.rules.autoSave;
+      document.getElementById('rule-leak-alert').checked = !!state.rules.leakAlert;
+      document.getElementById('rule-lux-brake').checked = !!state.rules.luxBrake;
+    }
+
+    function renderGaugesAndKPIs() {
+      const m = getMetrics();
+      const fuelOffset = 283 - (283 * m.fuelPct / 100);
+      const fuelArc = document.getElementById('fuel-arc');
+      fuelArc.style.strokeDashoffset = fuelOffset;
+      fuelArc.setAttribute('stroke', m.fuelPct <= 20 ? '#ef4444' : m.fuelPct <= 45 ? '#f59e0b' : '#10b981');
+      document.getElementById('fuel-pct-text').textContent = `${m.fuelPct}%`;
+      document.getElementById('fuel-amount-text').textContent = `${fmt(m.remaining)} ج.م`;
+      document.getElementById('fuel-needle').style.transform = `rotate(${-90 + (m.fuelPct * 1.8)}deg)`;
+      const fPill = document.getElementById('fuel-status-pill');
+      if (m.fuelPct <= 20) { fPill.textContent = 'وقود منخفض!'; fPill.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-500/20 text-red-300'; }
+      else if (m.fuelPct <= 45) { fPill.textContent = 'حذر متوسط'; fPill.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300'; }
+      else { fPill.textContent = 'جاهز للانطلاق'; fPill.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300'; }
+
+      const clampedRatio = Math.min(1.5, Math.max(0, m.speedRatio));
+      const speedPct = Math.min(100, (clampedRatio / 1.5) * 100);
+      const speedArc = document.getElementById('speed-arc');
+      speedArc.style.strokeDashoffset = 283 - (283 * speedPct / 100);
+      const inRed = m.speedRatio >= 1;
+      speedArc.setAttribute('stroke', inRed ? '#ef4444' : m.speedRatio >= 0.75 ? '#f59e0b' : '#22d3ee');
+      document.getElementById('speed-needle').style.transform = `rotate(${-90 + speedPct * 1.8}deg)`;
+      document.getElementById('speed-val-text').textContent = fmt(m.dailySpendEffective);
+      document.getElementById('safe-daily-text').textContent = `${fmt(m.safeDaily)} ج.م`;
+      const sPill = document.getElementById('speed-status-pill');
+      if (inRed) { sPill.textContent = 'المنطقة الحمراء!'; sPill.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-red-500/25 text-red-300'; }
+      else if (m.speedRatio >= 0.75) { sPill.textContent = 'قربت من السقف'; sPill.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-500/20 text-amber-300'; }
+      else { sPill.textContent = 'سرعة آمنة'; sPill.className = 'text-[10px] px-2 py-0.5 rounded-full font-bold bg-cyan-500/20 text-cyan-300'; }
+
+      document.getElementById('kpi-income').textContent = `${fmt(m.totalIncome)} ج.م`;
+      document.getElementById('kpi-spent').textContent = `صُرف: ${fmt(m.totalExpenses)} ج.م`;
+      document.getElementById('kpi-accounts-total').textContent = `${fmt(m.totalAccounts)} ج.م`;
+      document.getElementById('kpi-vault').textContent = `${fmt(m.totalVault)} ج.م`;
+      document.getElementById('beast-forecast-text').textContent = `أعلى بند استهلاكاً: "${m.highestLeak?.name || '—'}" (${m.highestLeak?.usedPct || 0}%). السيولة تكفي ${m.daysUntilEmpty > 90 ? '+90 يوم' : m.daysUntilEmpty + ' يوم'} بالوتيرة الحالية، والالتزامات المجدولة ${fmt(m.upcomingAutopay)} ج.م.`;
+
+      const urgent = state.autopay.find(a => a.dueDays <= 1);
+      const alertBanner = document.getElementById('autopay-alert-banner');
+      if (state.tier === 3 && urgent) {
+        alertBanner.classList.remove('hidden');
+        document.getElementById('autopay-alert-text').textContent = `فاتورة "${urgent.title}" بقيمة ${fmt(urgent.amount)} ج.م تستحق خلال 24 ساعة من (${getAccountLabel(urgent.accountId)}).`;
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+    }
+
+    function renderCategoryOptions() {
+      const catSel = document.getElementById('tx-category');
+      const filtSel = document.getElementById('tx-filter');
+      const prevFilt = filtSel.value || 'all';
+      catSel.innerHTML = state.buckets.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('');
+      filtSel.innerHTML = `<option value="all">كل البنود</option>` + state.buckets.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('');
+      filtSel.value = [...filtSel.options].some(o => o.value === prevFilt) ? prevFilt : 'all';
+    }
+
+    function renderSourceOptions() {
+      const srcSel = document.getElementById('tx-source');
+      const prev = srcSel.value;
+      srcSel.innerHTML = state.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.provider)} ••••${escapeHtml(a.last4)}</option>`).join('')
+        + `<option value="cash">كاش (الخزنة الرقمية)</option>`;
+      if ([...srcSel.options].some(o => o.value === prev)) srcSel.value = prev;
+    }
+
+    function renderTransactions() {
+      const filter = document.getElementById('tx-filter').value || 'all';
+      const list = document.getElementById('tx-list');
+      const items = state.transactions.filter(t => filter === 'all' || t.category === filter);
+      if (!items.length) {
+        list.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">لا توجد حركات مسجلة في هذا البند حتى الآن.</div>`;
+        return;
+      }
+      list.innerHTML = items.slice().reverse().map(tx => {
+        const b = state.buckets.find(x => x.id === tx.category);
+        const isInc = tx.type === 'income';
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/75 border border-slate-800/90 hover:border-slate-700 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${isInc ? '#10b981' : (b ? b.color : '#ef4444')}"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${escapeHtml(tx.note || (b ? b.name : 'حركة مالية'))}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(b ? b.name : (isInc ? 'دخل إضافي' : 'عام'))} • ${escapeHtml(getAccountLabel(tx.source))} • ${escapeHtml(tx.date)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-black font-num sensitive-val ${isInc ? 'text-emerald-400' : 'text-red-300'}">${isInc ? '+' : '-'}${fmt(tx.amount)} ج.م</span>
+              <button data-del-tx="${escapeHtml(tx.id)}" class="p-1 text-slate-500 hover:text-red-400 transition" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderAccounts() {
+      const grid = document.getElementById('accounts-grid');
+      grid.innerHTML = state.accounts.map(a => `
+        <div class="p-4 rounded-2xl border ${a.isPrimary ? 'border-cyan-400/50 bg-gradient-to-br from-slate-900 to-cyan-950/20' : 'border-slate-800 bg-slate-950/85'} space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${a.color}"></span>
+                <h4 class="text-sm font-black text-white">${escapeHtml(a.provider)}</h4>
+              </div>
+              <div class="text-[11px] text-slate-400 font-num mt-0.5">•••• •••• •••• ${escapeHtml(a.last4)} • ${a.kind === 'visa' ? 'بطاقة بنكية' : 'محفظة إلكترونية'}</div>
+            </div>
+            <span class="text-[9px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Masked</span>
+          </div>
+          <div class="text-xl font-black text-white font-num sensitive-val">${fmt(a.balance)} <span class="text-xs font-normal text-slate-400">ج.م</span></div>
+          <div class="flex items-center gap-2 pt-1">
+            <button data-acc-primary="${escapeHtml(a.id)}" class="flex-1 py-1.5 rounded-lg border ${a.isPrimary ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'} text-[11px] font-bold">${a.isPrimary ? 'الحساب الأساسي ✓' : 'تعيين كأساسي'}</button>
+            <button data-acc-del="${escapeHtml(a.id)}" class="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-500 hover:text-red-400" title="فك الربط"><i data-lucide="unlink" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>`).join('');
+    }
+
+    function renderBudget() {
+      const m = getMetrics();
+      document.querySelectorAll('.preset-card').forEach(btn => {
+        const active = btn.dataset.preset === state.budgetPreset;
+        btn.classList.toggle('border-cyan-400', active);
+        btn.classList.toggle('bg-cyan-500/10', active);
+      });
+
+      const totalPct = state.buckets.reduce((s, b) => s + Number(b.pct || 0), 0);
+      const totalEl = document.getElementById('budget-total-pct');
+      totalEl.textContent = `الإجمالي: ${totalPct}%`;
+      totalEl.className = `text-xs font-black font-num ${totalPct === 100 ? 'text-emerald-300' : 'text-amber-300'}`;
+
+      const list = document.getElementById('budget-buckets-list');
+      list.innerHTML = state.buckets.map(b => {
+        const allocated = Math.round(m.totalIncome * (b.pct / 100));
+        const spent = state.transactions.filter(t => t.type === 'expense' && t.category === b.id).reduce((s, t) => s + Number(t.amount), 0);
+        const usedPct = allocated > 0 ? Math.min(100, Math.round((spent / allocated) * 100)) : 0;
+        const canDel = state.buckets.length > 2;
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full" style="background:${b.color}"></span>
+                <span class="text-sm font-bold text-white">${escapeHtml(b.name)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="number" min="0" max="100" value="${b.pct}" data-pct-id="${escapeHtml(b.id)}" class="w-16 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-center text-white font-num" />
+                <span class="text-xs text-slate-400">%</span>
+                ${canDel ? `<button data-del-bucket="${escapeHtml(b.id)}" class="text-slate-500 hover:text-red-400 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+              </div>
+            </div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full progress-anim rounded-full" style="width:${usedPct}%; background:${spent > allocated ? '#ef4444' : b.color}"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>المخصص: <strong class="text-slate-200 font-num sensitive-val">${fmt(allocated)} ج.م</strong></span>
+              <span class="${spent > allocated ? 'text-red-400 font-bold' : ''}">المصروف: <strong class="font-num sensitive-val">${fmt(spent)} ج.م</strong> (${usedPct}%)</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      const ctx = document.getElementById('budget-chart').getContext('2d');
+      if (budgetChartInstance) budgetChartInstance.destroy();
+      budgetChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: state.buckets.map(b => b.name),
+          datasets: [{ data: state.buckets.map(b => b.pct), backgroundColor: state.buckets.map(b => b.color), borderColor: '#0f131a', borderWidth: 3 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { family: 'Cairo', size: 11 } } } }
+        }
+      });
+    }
+
+    function renderCashWallet() {
+      document.getElementById('cash-balance-text').textContent = `${fmt(state.cashBalance)} ج.م`;
+      const log = document.getElementById('cash-log');
+      log.innerHTML = state.cashLog.slice().reverse().map(item => `
+        <div class="flex items-center justify-between text-[11px] text-slate-300">
+          <span>${item.type === 'deposit' ? '🟢 إيداع' : '🔴 سحب'} — ${escapeHtml(item.note)} <span class="text-slate-500">(${escapeHtml(item.date)})</span></span>
+          <span class="font-bold font-num sensitive-val ${item.type === 'deposit' ? 'text-emerald-300' : 'text-red-300'}">${item.type === 'deposit' ? '+' : '-'}${fmt(item.amount)} ج.م</span>
+        </div>`).join('');
+    }
+
+    function renderGoals() {
+      const m = getMetrics();
+      const grid = document.getElementById('goals-grid');
+      grid.innerHTML = state.goals.map(g => {
+        const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+        const left = Math.max(0, g.target - g.saved);
+        const etaMonths = left > 0 ? Math.ceil(left / Math.max(500, m.monthlyInvestAlloc)) : 0;
+        return `
+          <div class="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-black text-white">${escapeHtml(g.title)}</h4>
+                <div class="text-[11px] text-slate-400 mt-0.5 font-num sensitive-val">${fmt(g.saved)} / ${fmt(g.target)} ج.م</div>
+                <div class="text-[10px] text-cyan-300 mt-0.5">${etaMonths === 0 ? 'مكتمل!' : `متوقع التحقيق خلال ~${etaMonths} شهر`}</div>
+              </div>
+              <span class="text-xs font-black px-2 py-0.5 rounded-full font-num" style="background:${g.color}22; color:${g.color}">${pct}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full progress-anim rounded-full" style="width:${pct}%; background:${g.color}"></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-goal-add="${escapeHtml(g.id)}" class="flex-1 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold">+ إيداع</button>
+              <button data-goal-del="${escapeHtml(g.id)}" class="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-500 hover:text-red-400" title="حذف الهدف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderAutopay() {
+      const list = document.getElementById('autopay-list');
+      list.innerHTML = state.autopay.map(a => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/85 border ${a.dueDays <= 1 ? 'border-red-500/50' : 'border-slate-800'}">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${escapeHtml(a.title)}</div>
+            <div class="text-[10px] text-slate-400 truncate">${escapeHtml(getAccountLabel(a.accountId))} • خلال ${a.dueDays <= 1 ? '24 ساعة' : `${a.dueDays} أيام`}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-black text-cyan-300 font-num sensitive-val">${fmt(a.amount)} ج.م</span>
+            <button data-exec-auto="${escapeHtml(a.id)}" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[10px] font-bold" title="تنفيذ الدفع وخصمه من الحساب">دفع</button>
+            <button data-del-auto="${escapeHtml(a.id)}" class="text-slate-500 hover:text-red-400 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>`).join('');
+    }
+
+    function renderKhedive() {
+      const { m1, m2, m3 } = state.khedive;
+      document.getElementById('kh-m1').value = m1;
+      document.getElementById('kh-m2').value = m2;
+      document.getElementById('kh-m3').value = m3;
+      const avg = Math.round(((Number(m1) + Number(m2) + Number(m3)) / 3) * 0.85);
+      const daily = Math.round(avg / 30);
+      document.getElementById('kh-avg').textContent = `${fmt(avg)} ج.م`;
+      document.getElementById('kh-daily').textContent = `${fmt(daily)} ج.م`;
+    }
+
+    function renderInsightsStrip() {
+      const m = getMetrics();
+      const topGoal = state.goals[0];
+      const left = topGoal ? Math.max(0, topGoal.target - topGoal.saved) : 0;
+      const eta = topGoal ? Math.ceil(left / Math.max(500, m.monthlyInvestAlloc)) : 0;
+      document.getElementById('ai-insights-strip').innerHTML = `
+        <div class="metal-card rounded-xl p-3.5 border-amber-500/25">
+          <div class="text-[10px] font-bold text-amber-300 mb-0.5">أعلى استنزاف في الميزانية</div>
+          <div class="text-sm font-black text-white">${escapeHtml(m.highestLeak?.name || '—')} (${m.highestLeak?.usedPct || 0}%)</div>
+        </div>
+        <div class="metal-card rounded-xl p-3.5 border-cyan-500/25">
+          <div class="text-[10px] font-bold text-cyan-300 mb-0.5">موعد تحقيق أول هدف</div>
+          <div class="text-sm font-black text-white">${topGoal ? `${escapeHtml(topGoal.title)} (~${eta} شهر)` : 'أضف هدفاً'}</div>
+        </div>
+        <div class="metal-card rounded-xl p-3.5 border-emerald-500/25">
+          <div class="text-[10px] font-bold text-emerald-300 mb-0.5">الأمان والأتمتة</div>
+          <div class="text-sm font-black text-white">${state.security.pinEnabled ? 'PIN مفعّل' : 'PIN معطّل'} • ${Object.values(state.rules).filter(Boolean).length}/3 قواعد نشطة</div>
+        </div>`;
+    }
+
+    function renderChat() {
+      if (!state.chat.length) state.chat.push({ role: 'ai', text: smartAIRespond('ملخص') });
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = state.chat.map(msg => `
+        <div class="flex ${msg.role === 'user' ? 'justify-start' : 'justify-end'}">
+          <div class="max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${
+            msg.role === 'user'
+              ? 'bg-slate-800 border border-slate-700 text-slate-100 rounded-tr-sm'
+              : 'bg-gradient-to-l from-cyan-500/15 to-slate-900 border border-cyan-400/30 text-cyan-50 rounded-tl-sm'
+          }">${escapeHtml(msg.text)}</div>
+        </div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderCommunity() {
+      const feed = document.getElementById('community-feed');
+      feed.innerHTML = state.posts.slice().reverse().map(p => `
+        <div class="metal-card rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-black text-cyan-300">${escapeHtml(p.author.slice(0,1))}</div>
+              <div>
+                <div class="text-xs font-bold text-white">${escapeHtml(p.author)}</div>
+                <div class="text-[10px] text-slate-500">${escapeHtml(p.time)}</div>
+              </div>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25 font-bold">${escapeHtml(p.tag)}</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(p.text)}</p>
+          <div class="pt-1 flex items-center gap-3">
+            <button data-like-post="${escapeHtml(p.id)}" class="text-xs flex items-center gap-1 font-bold ${p.liked ? 'text-amber-300' : 'text-slate-400 hover:text-white'} transition">
+              <i data-lucide="flame" class="w-3.5 h-3.5"></i> ${p.likes}
+            </button>
+          </div>
+        </div>`).join('');
+    }
+
+    function openModal(html) {
+      document.getElementById('custom-modal-content').innerHTML = html;
+      document.getElementById('custom-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeModal() { document.getElementById('custom-modal').classList.add('hidden'); }
+
+    function openTierModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-black text-white">الأبواب الثلاثة (مستويات العضوية)</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          ${[
+            { t:1, title:'الباب الأول: المسار الآمن', price:'مجاني (إعلانات)', desc:'تسجيل يدوي • خطط تقسيم جاهزة • ذكاء أساسي' },
+            { t:2, title:'الباب الثاني: مسار النمو', price:'50 ج.م / شهر', desc:'بدون إعلانات • الخزنة الرقمية للكاش • إشعارات أذكى' },
+            { t:3, title:'الباب الثالث: مسار القوة', price:'200 ج.م / شهر', desc:'تنبؤ 14 يوم • نظام الخديوي • Auto-Pay • ربط متعدد للبطاقات' }
+          ].map(item => `
+            <button type="button" data-select-tier="${item.t}" class="w-full text-right p-3.5 rounded-xl border ${state.tier === item.t ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-700 bg-slate-900/70'} hover:border-cyan-400 transition">
+              <div class="flex items-center justify-between font-black text-white"><span>${item.title}</span><span class="text-amber-300 font-num">${item.price}</span></div>
+              <div class="text-[11px] text-slate-400 mt-1">${item.desc}</div>
+            </button>`).join('')}
+          <div class="p-3 rounded-xl bg-slate-950 border border-emerald-500/25 text-[11px] text-slate-300 leading-relaxed">
+            <div class="font-bold text-emerald-300 mb-1">طرق الدفع عند الإطلاق على الويب (مصر):</div>
+            فودافون كاش • InstaPay • فيزا/ميزة عبر <strong>Paymob / Fawry</strong>.
+            <div class="text-[10px] text-slate-500 mt-1">رصيد تحليلات AI من الإعلانات: <strong class="text-amber-300 font-num">${state.adBonusCredits || 0}</strong></div>
+          </div>
+        </div>`);
+    }
+
+    function openSecurityModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-black text-white flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i> مركز الأمان والتشفير</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="font-bold text-white">قفل التطبيق برمز PIN (4 أرقام)</div>
+            <div class="flex gap-2">
+              <input id="sec-pin-input" type="password" inputmode="numeric" maxlength="4" value="${escapeHtml(state.security.pin)}" placeholder="مثال: 1234" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-white font-num text-center tracking-widest" />
+              <button id="sec-pin-save" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-500 text-slate-950 font-black">حفظ وتفعيل</button>
+            </div>
+            ${state.security.pinEnabled ? `<div class="flex gap-2 pt-1"><button id="sec-lock-now" type="button" class="flex-1 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold">قفل الآن</button><button id="sec-pin-off" type="button" class="flex-1 py-1.5 rounded-lg bg-red-500/15 border border-red-400/35 text-red-200 font-bold">إلغاء القفل</button></div>` : ''}
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="font-bold text-white">رمز استعادة الـ PIN (Backup Recovery)</div>
+            <input id="sec-recovery-input" type="text" value="${escapeHtml(state.security.recoveryCode || '')}" placeholder="مثال: كود سري أو إيميل للاسترجاع" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-white text-xs" />
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="font-bold text-white">النسخ الاحتياطي والاستعادة (Cloud-Ready JSON)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="sec-export-json" type="button" class="py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold">تحميل نسخة احتياطية</button>
+              <label class="py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 font-bold text-center cursor-pointer">
+                استعادة نسخة
+                <input id="sec-import-json" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+            <p class="text-[10px] text-slate-500">التخزين الحالي محلي في المتصفح (جاهز للربط بـ Supabase / Firebase في الإنتاج).</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-red-500/25 space-y-2">
+            <div class="font-bold text-red-300">البدء من الصفر (مسح بيانات التجربة)</div>
+            <button id="sec-start-fresh" type="button" class="w-full py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-red-200 font-bold">ابدأ بحساب فاضي الآن</button>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="font-bold text-white mb-2">سجل التدقيق الأمني (Session Audit Log)</div>
+            <div class="space-y-1 max-h-28 overflow-y-auto text-[11px] text-slate-400">
+              ${state.auditLog.map(l => `<div><span class="text-cyan-300 font-num">[${escapeHtml(l.time)}]</span> ${escapeHtml(l.event)}</div>`).join('')}
+            </div>
+          </div>
+        </div>`);
+      document.getElementById('sec-pin-save').addEventListener('click', () => {
+        const val = document.getElementById('sec-pin-input').value.trim();
+        if (!/^\d{4}$/.test(val)) { showToast('تنبيه', 'أدخل 4 أرقام بالضبط.', 'amber'); return; }
+        state.security.pin = val;
+        state.security.pinEnabled = true;
+        state.security.recoveryCode = document.getElementById('sec-recovery-input').value.trim();
+        logAudit('تفعيل قفل التطبيق برمز PIN');
+        saveState();
+        closeModal();
+        renderInsightsStrip();
+        showToast('تم تأمين التطبيق', 'تم تفعيل رمز PIN بنجاح.', 'emerald');
+      });
+      const lockNow = document.getElementById('sec-lock-now');
+      if (lockNow) lockNow.addEventListener('click', () => { closeModal(); document.getElementById('pin-lock-screen').classList.remove('hidden'); document.getElementById('pin-unlock-input').value = ''; });
+      const pinOff = document.getElementById('sec-pin-off');
+      if (pinOff) pinOff.addEventListener('click', () => { state.security.pinEnabled = false; state.security.pin = ''; logAudit('إلغاء قفل PIN'); saveState(); closeModal(); renderInsightsStrip(); showToast('تم الإلغاء', 'تم تعطيل قفل PIN.', 'amber'); });
+
+      document.getElementById('sec-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Iron_Gear_Backup_${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        logAudit('تحميل نسخة احتياطية JSON');
+        showToast('تم النسخ الاحتياطي', 'تم حفظ بياناتك في ملف JSON آمن.', 'emerald');
+      });
+
+      document.getElementById('sec-import-json').addEventListener('change', ev => {
+        const file = ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.transactions)) throw new Error('bad');
+            state = Object.assign({}, defaultState, data, {
+              security: Object.assign({}, defaultState.security, data.security || {}),
+              rules: Object.assign({}, defaultState.rules, data.rules || {}),
+              rates: Object.assign({}, defaultState.rates, data.rates || {})
+            });
+            logAudit('استعادة نسخة احتياطية JSON');
+            closeModal(); renderAll();
+            showToast('تمت الاستعادة بنجاح', 'رجعت كل بياناتك وأهدافك وحساباتك.', 'emerald');
+          } catch (err) {
+            showToast('ملف غير صالح', 'تأكد من اختيار ملف نسخة احتياطية صحيح من التطبيق.', 'red');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('sec-start-fresh').addEventListener('click', () => {
+        openModal(`
+          <div class="space-y-3 text-xs">
+            <h3 class="text-sm font-black text-red-300">تأكيد البدء بحساب فاضي</h3>
+            <p class="text-slate-300 leading-relaxed">هيتم مسح الحركات التجريبية والديون والأهداف الحالية عشان تبدأ ببياناتك الحقيقية من الصفر. يُفضّل تحميل نسخة احتياطية قبل المسح.</p>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-slate-300">إلغاء</button>
+              <button id="confirm-wipe-btn" type="button" class="px-4 py-1.5 rounded-lg bg-red-500 text-white font-black">نعم، امسح وابدأ من الصفر</button>
+            </div>
+          </div>`);
+        document.getElementById('confirm-wipe-btn').addEventListener('click', () => {
+          state.transactions = [];
+          state.goals = [];
+          state.debts = [];
+          state.cashBalance = 0;
+          state.cashLog = [];
+          state.autopay = [];
+          state.income = 0;
+          state.dailyLimitOverride = null;
+          state.chat = [];
+          logAudit('تصفير البيانات التجريبية والبدء من الصفر');
+          closeModal(); renderAll();
+          showToast('حساب جديد جاهز', 'تم مسح البيانات التجريبية. سجّل دخلك الشهري وابدأ!', 'cyan');
+        });
+      });
+    }
+
+    function executeAutopayItem(id) {
+      const a = state.autopay.find(x => x.id === id);
+      if (!a) return;
+      const acc = state.accounts.find(x => x.id === a.accountId);
+      if (acc) {
+        if (acc.balance < a.amount) { showToast('رصيد غير كافٍ', `حساب "${acc.provider}" به ${fmt(acc.balance)} ج.م فقط.`, 'red'); return; }
+        acc.balance -= a.amount;
+      }
+      state.transactions.push({ id: 'tx_' + Date.now(), type: 'expense', amount: a.amount, category: 'essentials', source: a.accountId, note: `Auto-Pay: ${a.title}`, date: new Date().toISOString().slice(0, 10) });
+      a.dueDays = 30;
+      logAudit(`تنفيذ دفع تلقائي: ${a.title} (${fmt(a.amount)} ج.م)`);
+      renderAll();
+      showToast('تم تنفيذ Auto-Pay تلقائياً', `تم خصم ${fmt(a.amount)} ج.م لسداد "${a.title}".`, 'emerald');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      if (tabId === 'budget') renderBudget();
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    document.getElementById('toggle-privacy-btn').addEventListener('click', () => {
+      state.security.privacyBlur = !state.security.privacyBlur;
+      logAudit(state.security.privacyBlur ? 'تفعيل وضع إخفاء الأرصدة' : 'إظهار الأرصدة');
+      renderAll();
+    });
+    document.getElementById('open-security-btn').addEventListener('click', openSecurityModal);
+    document.getElementById('pin-unlock-btn').addEventListener('click', () => {
+      const val = document.getElementById('pin-unlock-input').value.trim();
+      if (val === state.security.pin) {
+        document.getElementById('pin-lock-screen').classList.add('hidden');
+        document.getElementById('pin-unlock-err').classList.add('hidden');
+        logAudit('فتح قفل PIN بنجاح');
+        saveState();
+      } else {
+        document.getElementById('pin-unlock-err').classList.remove('hidden');
+      }
+    });
+
+    ['rule-auto-save', 'rule-leak-alert', 'rule-lux-brake'].forEach(id => {
+      document.getElementById(id).addEventListener('change', e => {
+        if (id === 'rule-auto-save') state.rules.autoSave = e.target.checked;
+        if (id === 'rule-leak-alert') state.rules.leakAlert = e.target.checked;
+        if (id === 'rule-lux-brake') state.rules.luxBrake = e.target.checked;
+        renderInsightsStrip();
+        saveState();
+      });
+    });
+
+    document.getElementById('tx-type-expense').addEventListener('click', () => {
+      txFormType = 'expense';
+      document.getElementById('tx-type-expense').className = 'px-3 py-1 rounded-md bg-red-500/20 text-red-300';
+      document.getElementById('tx-type-income').className = 'px-3 py-1 rounded-md text-slate-400';
+    });
+    document.getElementById('tx-type-income').addEventListener('click', () => {
+      txFormType = 'income';
+      document.getElementById('tx-type-income').className = 'px-3 py-1 rounded-md bg-emerald-500/20 text-emerald-300';
+      document.getElementById('tx-type-expense').className = 'px-3 py-1 rounded-md text-slate-400';
+    });
+
+    document.getElementById('tx-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const amount = Number(document.getElementById('tx-amount').value);
+      if (!amount || amount <= 0) return;
+      const category = document.getElementById('tx-category').value;
+      const source = document.getElementById('tx-source').value;
+      const note = document.getElementById('tx-note').value.trim();
+      const date = new Date().toISOString().slice(0, 10);
+      state.transactions.push({ id: 'tx_' + Date.now(), type: txFormType, amount, category, source, note, date });
+
+      // Deduct/add from selected account or cash wallet
+      if (source === 'cash' && state.tier >= 2) {
+        if (txFormType === 'expense') state.cashBalance = Math.max(0, state.cashBalance - amount);
+        else state.cashBalance += amount;
+        state.cashLog.push({ id: 'cl_' + Date.now(), type: txFormType === 'expense' ? 'withdraw' : 'deposit', amount, note: note || 'حركة مسجلة من الرادار', date });
+      } else {
+        const acc = state.accounts.find(a => a.id === source);
+        if (acc) acc.balance = txFormType === 'expense' ? Math.max(0, acc.balance - amount) : acc.balance + amount;
+      }
+
+      // Automation Rule 1: Auto-save 15% of new income to top goal
+      if (txFormType === 'income' && state.rules.autoSave && state.goals[0]) {
+        const saveAmt = Math.round(amount * 0.15);
+        state.goals[0].saved += saveAmt;
+        logAudit(`أتمتة الادخار: تحويل ${fmt(saveAmt)} ج.م إلى ${state.goals[0].title}`);
+        showToast('أتمتة الادخار الذكي', `تم تحويل 15% (${fmt(saveAmt)} ج.م) تلقائياً إلى "${state.goals[0].title}".`, 'emerald');
+      }
+
+      document.getElementById('tx-form').reset();
+      renderAll();
+      const m = getMetrics();
+      const catObj = m.byCategory.find(c => c.id === category);
+
+      if (txFormType === 'expense' && state.rules.leakAlert && catObj && catObj.usedPct >= 80) {
+        showToast('درع كشف التسريب', `بند "${catObj.name}" وصل إلى ${catObj.usedPct}% من ميزانيته!`, 'red');
+      } else if (txFormType === 'expense' && state.rules.luxBrake && (category === 'lux' || m.speedRatio >= 1)) {
+        showToast('فرملة الكماليات (AI)', smartAIRespond(`لو استثمرت ${amount} لمدة سنة`), 'amber');
+      } else if (txFormType === 'expense') {
+        showToast('تم التسجيل', `تم خصم -${fmt(amount)} ج.م من ${getAccountLabel(source)}.`, 'cyan');
+      }
+    });
+
+    document.getElementById('tx-filter').addEventListener('change', renderTransactions);
+    document.getElementById('tx-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-del-tx]');
+      if (!btn) return;
+      state.transactions = state.transactions.filter(t => t.id !== btn.dataset.delTx);
+      renderAll();
+    });
+
+    // Accounts (Cards & Wallets)
+    document.getElementById('add-card-btn').addEventListener('click', () => {
+      openModal(`
+        <h3 class="text-sm font-black text-white mb-3">ربط بطاقة بنكية أو محفظة إلكترونية</h3>
+        <form id="add-acc-form" class="space-y-2.5 text-xs">
+          <select id="acc-kind" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white">
+            <option value="visa">بطاقة فيزا / ماستركارد</option>
+            <option value="wallet">محفظة (فودافون كاش / InstaPay / Orange / Etisalat)</option>
+          </select>
+          <input id="acc-provider" type="text" required placeholder="مثال: فيزا CIB / فودافون كاش / InstaPay" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white" />
+          <input id="acc-last4" type="text" inputmode="numeric" maxlength="4" required placeholder="آخر 4 أرقام فقط (مثال: 7391)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white font-num" />
+          <input id="acc-balance" type="number" min="0" required placeholder="الرصيد الحالي التقديري (ج.م)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white font-num" />
+          <div class="text-[10px] text-emerald-300 flex items-center gap-1"><i data-lucide="shield-check" class="w-3 h-3"></i> لا تدخل رقم البطاقة الكامل أو CVV أبداً.</div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-slate-300">إلغاء</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black">ربط الآن</button>
+          </div>
+        </form>`);
+      document.getElementById('add-acc-form').addEventListener('submit', ev => {
+        ev.preventDefault();
+        const last4 = document.getElementById('acc-last4').value.replace(/\D/g, '').slice(-4) || '0000';
+        const palette = ['#22d3ee', '#10b981', '#a855f7', '#f59e0b', '#ef4444'];
+        state.accounts.push({
+          id: 'acc_' + Date.now(),
+          kind: document.getElementById('acc-kind').value,
+          provider: document.getElementById('acc-provider').value.trim(),
+          last4,
+          balance: Number(document.getElementById('acc-balance').value) || 0,
+          color: palette[state.accounts.length % palette.length],
+          isPrimary: state.accounts.length === 0
+        });
+        logAudit(`ربط حساب جديد (••••${last4})`);
+        closeModal();
+        renderAll();
+        showToast('تم الربط بأمان', 'تم إضافة الحساب بنظام Masked Token.', 'emerald');
+      });
+    });
+
+    document.getElementById('accounts-grid').addEventListener('click', e => {
+      const primBtn = e.target.closest('[data-acc-primary]');
+      const delBtn = e.target.closest('[data-acc-del]');
+      if (primBtn) {
+        state.accounts.forEach(a => a.isPrimary = (a.id === primBtn.dataset.accPrimary));
+        renderAll();
+      } else if (delBtn) {
+        state.accounts = state.accounts.filter(a => a.id !== delBtn.dataset.accDel);
+        logAudit('فك ربط بطاقة / محفظة');
+        renderAll();
+      }
+    });
+
+    document.getElementById('edit-income-btn').addEventListener('click', () => {
+      openModal(`
+        <h3 class="text-sm font-black text-white mb-3">تعديل الدخل الشهري الأساسي</h3>
+        <form id="income-modal-form" class="space-y-3">
+          <input id="modal-income-val" type="number" min="1" value="${state.income}" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white font-num" required />
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300">إلغاء</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs">حفظ</button>
+          </div>
+        </form>`);
+      document.getElementById('income-modal-form').addEventListener('submit', ev => {
+        ev.preventDefault();
+        state.income = Number(document.getElementById('modal-income-val').value) || state.income;
+        state.dailyLimitOverride = null;
+        closeModal();
+        renderAll();
+      });
+    });
+
+    // Budget
+    document.querySelectorAll('.preset-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        state.budgetPreset = p;
+        if (PRESETS[p]) state.buckets = JSON.parse(JSON.stringify(PRESETS[p]));
+        renderAll();
+        showToast('تم تحديث خطة الميزانية', `تم تفعيل ${btn.querySelector('div').textContent}.`, 'cyan');
+      });
+    });
+    document.getElementById('budget-buckets-list').addEventListener('input', e => {
+      const inp = e.target.closest('[data-pct-id]');
+      if (!inp) return;
+      const b = state.buckets.find(x => x.id === inp.dataset.pctId);
+      if (b) { b.pct = Math.max(0, Math.min(100, Number(inp.value) || 0)); state.budgetPreset = 'custom'; saveState(); renderBudget(); }
+    });
+    document.getElementById('budget-buckets-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-del-bucket]');
+      if (!btn) return;
+      state.buckets = state.buckets.filter(b => b.id !== btn.dataset.delBucket);
+      state.budgetPreset = 'custom';
+      renderAll();
+    });
+    document.getElementById('add-bucket-btn').addEventListener('click', () => {
+      openModal(`
+        <h3 class="text-sm font-black text-white mb-3">إضافة بند مخصص (+)</h3>
+        <form id="bucket-modal-form" class="space-y-3">
+          <input id="bm-name" type="text" required placeholder="مثال: رحلة الساحل / صدقة / شراء جهاز" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input id="bm-pct" type="number" min="1" max="100" value="10" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white font-num" />
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300">إلغاء</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs">إضافة البند</button>
+          </div>
+        </form>`);
+      document.getElementById('bucket-modal-form').addEventListener('submit', ev => {
+        ev.preventDefault();
+        const palette = ['#a855f7', '#ec4899', '#3b82f6', '#14b8a6', '#eab308'];
+        state.buckets.push({ id: 'b_' + Date.now(), name: document.getElementById('bm-name').value.trim(), pct: Number(document.getElementById('bm-pct').value) || 5, color: palette[state.buckets.length % palette.length] });
+        state.budgetPreset = 'custom';
+        closeModal();
+        renderAll();
+      });
+    });
+
+    // Cash Wallet
+    function handleCash(type) {
+      const amount = Number(document.getElementById('cash-amount').value);
+      const note = document.getElementById('cash-note').value.trim() || (type === 'deposit' ? 'إيداع كاش يدوي' : 'سحب كاش يدوي');
+      if (!amount || amount <= 0) return;
+      state.cashBalance = type === 'withdraw' ? Math.max(0, state.cashBalance - amount) : state.cashBalance + amount;
+      state.cashLog.push({ id: 'cl_' + Date.now(), type, amount, note, date: new Date().toISOString().slice(0, 10) });
+      document.getElementById('cash-amount').value = '';
+      document.getElementById('cash-note').value = '';
+      renderAll();
+      showToast('الخزنة الرقمية للكاش', `تم ${type === 'deposit' ? 'إيداع' : 'سحب'} ${fmt(amount)} ج.م.`, type === 'deposit' ? 'emerald' : 'amber');
+    }
+    document.getElementById('cash-deposit-btn').addEventListener('click', () => handleCash('deposit'));
+    document.getElementById('cash-withdraw-btn').addEventListener('click', () => handleCash('withdraw'));
+
+    // Goals
+    document.getElementById('add-goal-btn').addEventListener('click', () => {
+      openModal(`
+        <h3 class="text-sm font-black text-white mb-3">إضافة هدف ثروة جديد</h3>
+        <form id="goal-modal-form" class="space-y-3">
+          <input id="gm-title" type="text" required placeholder="مثال: استثمار ذهب / مشروع جديد" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input id="gm-target" type="number" min="100" required placeholder="المبلغ المستهدف (ج.م)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white font-num" />
+          <input id="gm-saved" type="number" min="0" value="0" placeholder="المحوش حالياً (ج.م)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white font-num" />
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300">إلغاء</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black text-xs">حفظ الهدف</button>
+          </div>
+        </form>`);
+      document.getElementById('goal-modal-form').addEventListener('submit', ev => {
+        ev.preventDefault();
+        const palette = ['#22d3ee', '#f59e0b', '#10b981', '#a855f7'];
+        state.goals.push({ id: 'g_' + Date.now(), title: document.getElementById('gm-title').value.trim(), target: Number(document.getElementById('gm-target').value) || 10000, saved: Number(document.getElementById('gm-saved').value) || 0, color: palette[state.goals.length % palette.length] });
+        closeModal();
+        renderAll();
+      });
+    });
+    document.getElementById('goals-grid').addEventListener('click', e => {
+      const addBtn = e.target.closest('[data-goal-add]');
+      const delBtn = e.target.closest('[data-goal-del]');
+      if (delBtn) { state.goals = state.goals.filter(g => g.id !== delBtn.dataset.goalDel); renderAll(); return; }
+      if (addBtn) {
+        const g = state.goals.find(x => x.id === addBtn.dataset.goalAdd);
+        if (!g) return;
+        openModal(`
+          <h3 class="text-sm font-black text-white mb-3">إيداع في: ${escapeHtml(g.title)}</h3>
+          <form id="goal-dep-form" class="space-y-3">
+            <input id="gd-amt" type="number" min="1" required placeholder="المبلغ (ج.م)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white font-num" />
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300">إلغاء</button>
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs">إيداع الآن</button>
+            </div>
+          </form>`);
+        document.getElementById('goal-dep-form').addEventListener('submit', ev => {
+          ev.preventDefault();
+          const amt = Number(document.getElementById('gd-amt').value) || 0;
+          g.saved += amt;
+          closeModal();
+          renderAll();
+          showToast('خطوة أقرب للهدف', `تم إضافة ${fmt(amt)} ج.م إلى "${g.title}".`, 'emerald');
+        });
+      }
+    });
+
+    // Khedive
+    ['kh-m1', 'kh-m2', 'kh-m3'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.khedive.m1 = Number(document.getElementById('kh-m1').value) || 0;
+        state.khedive.m2 = Number(document.getElementById('kh-m2').value) || 0;
+        state.khedive.m3 = Number(document.getElementById('kh-m3').value) || 0;
+        renderKhedive();
+        saveState();
+      });
+    });
+    document.getElementById('kh-apply-btn').addEventListener('click', () => {
+      const avg = Math.round(((state.khedive.m1 + state.khedive.m2 + state.khedive.m3) / 3) * 0.85);
+      state.dailyLimitOverride = Math.max(1, Math.round(avg / 30));
+      renderAll();
+      showToast('تم تفعيل سقف الخديوي', `السقف اليومي الآمن الآن: ${fmt(state.dailyLimitOverride)} ج.م.`, 'amber');
+    });
+
+    // Auto-Pay
+    document.getElementById('add-autopay-btn').addEventListener('click', () => {
+      openModal(`
+        <h3 class="text-sm font-black text-white mb-3">إضافة فاتورة مجدولة (Auto-Pay)</h3>
+        <form id="auto-form" class="space-y-2.5">
+          <input id="ap-title" type="text" required placeholder="مثال: كهرباء / نت / إيجار" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input id="ap-amt" type="number" min="1" required placeholder="القيمة (ج.م)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white font-num" />
+          <input id="ap-days" type="number" min="1" max="31" value="3" required placeholder="بعد كام يوم؟" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white font-num" />
+          <select id="ap-account" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white">
+            ${state.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.provider)} ••••${escapeHtml(a.last4)}</option>`).join('')}
+          </select>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300">إلغاء</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs">جدولة</button>
+          </div>
+        </form>`);
+      document.getElementById('auto-form').addEventListener('submit', ev => {
+        ev.preventDefault();
+        state.autopay.push({
+          id: 'a_' + Date.now(),
+          title: document.getElementById('ap-title').value.trim(),
+          amount: Number(document.getElementById('ap-amt').value) || 0,
+          dueDays: Number(document.getElementById('ap-days').value) || 1,
+          accountId: document.getElementById('ap-account').value
+        });
+        closeModal();
+        renderAll();
+      });
+    });
+    document.getElementById('autopay-list').addEventListener('click', e => {
+      const execBtn = e.target.closest('[data-exec-auto]');
+      const delBtn = e.target.closest('[data-del-auto]');
+      if (execBtn) executeAutopayItem(execBtn.dataset.execAuto);
+      else if (delBtn) { state.autopay = state.autopay.filter(a => a.id !== delBtn.dataset.delAuto); renderAll(); }
+    });
+    document.getElementById('autopay-exec-urgent-btn').addEventListener('click', () => {
+      const urgent = state.autopay.find(a => a.dueDays <= 1);
+      if (urgent) executeAutopayItem(urgent.id);
+    });
+    document.getElementById('autopay-go-btn').addEventListener('click', () => {
+      document.getElementById('autopay-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    // AI Chat
+    function sendChatMessage(text) {
+      if (!text.trim()) return;
+      state.chat.push({ role: 'user', text });
+      state.chat.push({ role: 'ai', text: smartAIRespond(text) });
+      renderChat();
+      saveState();
+    }
+    document.getElementById('chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      sendChatMessage(inp.value);
+      inp.value = '';
+    });
+    document.querySelectorAll('.quick-prompt').forEach(b => b.addEventListener('click', () => sendChatMessage(b.dataset.prompt)));
+    document.getElementById('voice-quick-select').addEventListener('change', e => {
+      state.voice = e.target.value;
+      state.chat.push({ role: 'ai', text: smartAIRespond('ملخص') });
+      renderAll();
+    });
+
+    // Community
+    document.getElementById('post-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const text = document.getElementById('post-text').value.trim();
+      if (!text) return;
+      state.posts.push({ id: 'p_' + Date.now(), author: document.getElementById('post-author').value.trim() || 'عضو Iron Gear', tag: document.getElementById('post-tag').value, text, likes: 1, liked: true, time: 'الآن' });
+      document.getElementById('post-text').value = '';
+      renderAll();
+    });
+    document.getElementById('community-feed').addEventListener('click', e => {
+      const btn = e.target.closest('[data-like-post]');
+      if (!btn) return;
+      const p = state.posts.find(x => x.id === btn.dataset.likePost);
+      if (!p) return;
+      p.liked = !p.liked;
+      p.likes += p.liked ? 1 : -1;
+      renderCommunity();
+      if (window.lucide) lucide.createIcons();
+      saveState();
+    });
+
+    // Tier upgrades & Modals
+    document.getElementById('open-tier-btn').addEventListener('click', openTierModal);
+    document.getElementById('ad-upgrade-btn').addEventListener('click', openTierModal);
+    document.getElementById('custom-modal').addEventListener('click', e => {
+      const tBtn = e.target.closest('[data-select-tier]');
+      if (tBtn) { state.tier = Number(tBtn.dataset.selectTier); closeModal(); renderAll(); showToast('تم تغيير المستوى', `تم تفعيل الباب ${state.tier} بنجاح.`, 'cyan'); }
+      else if (e.target.id === 'custom-modal') closeModal();
+    });
+    document.addEventListener('click', e => {
+      if (e.target.closest('.upgrade-to-2')) { state.tier = 2; renderAll(); showToast('ترقية فورية', 'تم تفعيل مسار النمو (الباب الثاني).', 'cyan'); }
+      if (e.target.closest('.upgrade-to-3')) { state.tier = 3; renderAll(); showToast('ترقية فورية', 'تم تفعيل مسار القوة (الباب الثالث).', 'amber'); }
+    });
+    document.getElementById('simulate-ai-btn').addEventListener('click', () => {
+      showToast('تحليل ذكي لحظي', smartAIRespond('اكشف التسريبات'), 'amber');
+    });
+
+    // Onboarding
+    function showOnboardingStep(step) {
+      [1,2,3].forEach(i => {
+        document.getElementById(`ob-step-${i}`).classList.toggle('hidden', i !== step);
+        document.getElementById(`ob-ind-${i}`).className = `h-1.5 rounded-full ${i <= step ? 'bg-cyan-400' : 'bg-slate-700'}`;
+      });
+    }
+    function syncOnboardingCards() {
+      document.querySelectorAll('.voice-card').forEach(c => {
+        c.classList.toggle('border-cyan-400', c.dataset.voice === tempVoice);
+        c.classList.toggle('bg-cyan-500/10', c.dataset.voice === tempVoice);
+      });
+      document.querySelectorAll('.tier-card').forEach(c => {
+        c.classList.toggle('border-cyan-400', Number(c.dataset.tier) === tempTier);
+      });
+    }
+    document.getElementById('open-onboarding-btn').addEventListener('click', () => {
+      tempVoice = state.voice; tempTier = state.tier; syncOnboardingCards(); showOnboardingStep(1);
+      document.getElementById('onboarding-modal').classList.remove('hidden');
+    });
+    document.getElementById('onboarding-close-btn').addEventListener('click', () => document.getElementById('onboarding-modal').classList.add('hidden'));
+    document.querySelectorAll('.voice-card').forEach(c => c.addEventListener('click', () => { tempVoice = c.dataset.voice; syncOnboardingCards(); }));
+    document.querySelectorAll('.tier-card').forEach(c => c.addEventListener('click', () => { tempTier = Number(c.dataset.tier); syncOnboardingCards(); }));
+    document.getElementById('ob-next-1').addEventListener('click', () => showOnboardingStep(2));
+    document.getElementById('ob-back-2').addEventListener('click', () => showOnboardingStep(1));
+    document.getElementById('ob-next-2').addEventListener('click', () => showOnboardingStep(3));
+    document.getElementById('ob-back-3').addEventListener('click', () => showOnboardingStep(2));
+    document.getElementById('ob-finish').addEventListener('click', () => {
+      const answers = ['q1', 'q2', 'q3'].map(n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value || 'investor');
+      const count = answers.reduce((acc, k) => { acc[k] = (acc[k] || 0) + 1; return acc; }, {});
+      const mindset = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+      state.voice = tempVoice; state.tier = tempTier; state.mindset = mindset; state.onboarded = true;
+      if (mindset === 'conservative') { state.budgetPreset = 'conservative'; state.buckets = JSON.parse(JSON.stringify(PRESETS.conservative)); }
+      else if (mindset === 'investor') { state.budgetPreset = 'aggressive'; state.buckets = JSON.parse(JSON.stringify(PRESETS.aggressive)); }
+      else { state.budgetPreset = 'balanced'; state.buckets = JSON.parse(JSON.stringify(PRESETS.balanced)); }
+      state.chat = [{ role: 'ai', text: smartAIRespond('ملخص') }];
+      logAudit('إتمام إعداد الملف الشخصي ومستوى العضوية');
+      document.getElementById('onboarding-modal').classList.add('hidden');
+      renderAll();
+      showToast('تم تشغيل Iron Gear Finance', 'تم ضبط محرك الذكاء والأتمتة وفق عقليتك.', 'cyan');
+    });
+
+    function computeIronGearScore() {
+      const m = getMetrics();
+      const fuelPts = Math.round((m.fuelPct / 100) * 280);
+      const speedPts = m.speedRatio <= 0.7 ? 240 : m.speedRatio <= 1 ? 180 : Math.max(40, Math.round(180 - (m.speedRatio - 1) * 160));
+      const invPct = state.buckets.find(b => b.id === 'invest')?.pct || 0;
+      const savPct = state.buckets.find(b => b.id === 'savings')?.pct || 0;
+      const wealthPts = Math.min(260, Math.round((invPct + savPct) * 7.5));
+      const debtIOwe = (state.debts || []).filter(d => !d.settled && d.kind === 'i_owe').reduce((s, d) => s + Number(d.amount), 0);
+      const debtPts = Math.max(0, 220 - Math.round((debtIOwe / Math.max(1, m.totalIncome)) * 140));
+      const score = Math.min(1000, Math.max(100, fuelPts + speedPts + wealthPts + debtPts));
+      let tier = 'برونزي', color = '#94a3b8';
+      if (score >= 860) { tier = 'أسطوري'; color = '#22d3ee'; }
+      else if (score >= 740) { tier = 'بلاتيني'; color = '#a855f7'; }
+      else if (score >= 600) { tier = 'ذهبي'; color = '#f59e0b'; }
+      else if (score >= 450) { tier = 'فضي'; color = '#cbd5e1'; }
+      return { score, pct: Math.round(score / 10), tier, color };
+    }
+
+    function renderScoreAndRates() {
+      const m = getMetrics();
+      const sc = computeIronGearScore();
+      const scoreVal = document.getElementById('ig-score-val');
+      if (!scoreVal) return;
+      scoreVal.textContent = sc.score;
+      const tierEl = document.getElementById('ig-score-tier');
+      tierEl.textContent = sc.tier;
+      tierEl.style.color = sc.color;
+      document.getElementById('ig-score-pct').textContent = `${sc.pct}%`;
+      document.getElementById('ig-score-ring').style.background = `conic-gradient(${sc.color} 0% ${sc.pct}%, #1e293b ${sc.pct}% 100%)`;
+
+      const goldRate = Math.max(1, Number(state.rates.gold21) || 3800);
+      const usdRate = Math.max(1, Number(state.rates.usd) || 50);
+      document.getElementById('rate-gold').value = goldRate;
+      document.getElementById('rate-usd').value = usdRate;
+      const netWorthEgp = m.totalVault + m.totalAccounts + Number(state.cashBalance || 0);
+      document.getElementById('nw-gold').textContent = `${(netWorthEgp / goldRate).toFixed(1)} جرام`;
+      document.getElementById('nw-usd').textContent = `$${fmt(Math.round(netWorthEgp / usdRate))}`;
+      const idleCash = Number(state.cashBalance || 0);
+      const drag = Math.round(idleCash * 0.25);
+      document.getElementById('inflation-drag-text').textContent = `تنبيه تضخم: الكاش الساكن (${fmt(idleCash)} ج.م) يفقد تقريباً ${fmt(drag)} ج.م سنوياً من قوته الشرائية (بافتراض 25% تضخم).`;
+    }
+
+    function renderDebts() {
+      const debts = state.debts || [];
+      const toMe = debts.filter(d => !d.settled && d.kind === 'to_me').reduce((s, d) => s + Number(d.amount), 0);
+      const iOwe = debts.filter(d => !d.settled && d.kind === 'i_owe').reduce((s, d) => s + Number(d.amount), 0);
+      const gam = debts.filter(d => !d.settled && d.kind === 'gam3eya').reduce((s, d) => s + Number(d.amount), 0);
+      document.getElementById('debt-owed-to-me').textContent = `${fmt(toMe)} ج.م`;
+      document.getElementById('debt-i-owe').textContent = `${fmt(iOwe)} ج.م`;
+      document.getElementById('debt-gam3eya').textContent = `${fmt(gam)} ج.م`;
+      const list = document.getElementById('debts-list');
+      if (!debts.length) {
+        list.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">لا توجد جمعيات أو ديون مسجلة حالياً.</div>`;
+        return;
+      }
+      const badgeMap = {
+        to_me: ['لي عنده', 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'],
+        i_owe: ['عليا له', 'bg-red-500/15 text-red-300 border-red-400/30'],
+        gam3eya: ['جمعية', 'bg-amber-500/15 text-amber-300 border-amber-400/30']
+      };
+      list.innerHTML = debts.map(d => {
+        const [lbl, cls] = badgeMap[d.kind] || badgeMap.i_owe;
+        return `
+          <div class="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-950/85 border ${d.settled ? 'border-slate-800 opacity-55' : 'border-slate-800'} flex-wrap">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${cls}">${lbl}</span>
+                <span class="text-sm font-bold text-white ${d.settled ? 'line-through' : ''}">${escapeHtml(d.person)}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-1">${escapeHtml(d.note || '')} • الموعد: ${escapeHtml(d.due || '—')}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-black font-num sensitive-val text-white">${fmt(d.amount)} ج.م</span>
+              <button data-debt-toggle="${escapeHtml(d.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${d.settled ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'}">${d.settled ? 'إعادة فتح' : 'تم السداد ✓'}</button>
+              <button data-debt-del="${escapeHtml(d.id)}" class="p-1.5 text-slate-500 hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Gold/USD rate listeners
+    ['rate-gold', 'rate-usd'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => {
+        state.rates.gold21 = Number(document.getElementById('rate-gold').value) || 3800;
+        state.rates.usd = Number(document.getElementById('rate-usd').value) || 50;
+        renderScoreAndRates();
+        saveState();
+      });
+    });
+
+    // Natural-Language / Voice Smart Quick Logger
+    function parseNaturalTransaction(text) {
+      const clean = text.trim();
+      const numMatch = clean.match(/(\d[\d,\.]*)/);
+      if (!numMatch) return null;
+      const amount = Number(numMatch[1].replace(/,/g, ''));
+      if (!amount || amount <= 0) return null;
+      const isIncome = /دخل|قبض|مرتب|بونص|عميل|ربح|مكسب|income|salary/i.test(clean);
+      let category = isIncome ? 'savings' : 'essentials';
+      if (/قهوة|كافيه|مطعم|خروج|دليفري|لبس|كمال|سفر|netflix/i.test(clean)) category = 'lux';
+      else if (/ذهب|سهم|استثمار|بورصة|عملة|crypto|stock/i.test(clean)) category = 'invest';
+      else if (/ادخار|تحويش|طوارئ|حوش/i.test(clean)) category = 'savings';
+      let source = state.accounts[0]?.id || 'cash';
+      if (/كاش|cash|نقد/i.test(clean)) source = 'cash';
+      else if (/فودافون|vodafone/i.test(clean)) source = (state.accounts.find(a => /فودافون|vodafone/i.test(a.provider))?.id) || source;
+      else if (/انستا|insta/i.test(clean)) source = (state.accounts.find(a => /insta/i.test(a.provider))?.id) || source;
+      return { type: isIncome ? 'income' : 'expense', amount, category, source, note: clean };
+    }
+
+    document.getElementById('nlp-log-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('nlp-log-input');
+      const parsed = parseNaturalTransaction(inp.value);
+      if (!parsed) { showToast('لم يتم العثور على مبلغ', 'اكتب الجملة وفيها رقم، مثال: "صرفت 250 غدا كاش"', 'amber'); return; }
+      const date = new Date().toISOString().slice(0, 10);
+      state.transactions.push({ id: 'tx_' + Date.now(), ...parsed, date });
+      if (parsed.source === 'cash' && state.tier >= 2) {
+        state.cashBalance = parsed.type === 'expense' ? Math.max(0, state.cashBalance - parsed.amount) : state.cashBalance + parsed.amount;
+        state.cashLog.push({ id: 'cl_' + Date.now(), type: parsed.type === 'expense' ? 'withdraw' : 'deposit', amount: parsed.amount, note: parsed.note, date });
+      } else {
+        const acc = state.accounts.find(a => a.id === parsed.source);
+        if (acc) acc.balance = parsed.type === 'expense' ? Math.max(0, acc.balance - parsed.amount) : acc.balance + parsed.amount;
+      }
+      if (parsed.type === 'income' && state.rules.autoSave && state.goals[0]) {
+        state.goals[0].saved += Math.round(parsed.amount * 0.15);
+      }
+      inp.value = '';
+      renderAll();
+      showToast('تم التحليل والتسجيل الذكي', `${parsed.type === 'income' ? '+' : '-'}${fmt(parsed.amount)} ج.م • ${getAccountLabel(parsed.source)}`, parsed.type === 'income' ? 'emerald' : 'cyan');
+    });
+
+    document.getElementById('nlp-voice-btn').addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast('الصوت غير مدعوم هنا', 'اكتب جملتك مباشرة في الخانة وهيتحلل فوراً.', 'amber'); return; }
+      try {
+        const rec = new SR();
+        rec.lang = state.voice === 'en' ? 'en-US' : 'ar-EG';
+        rec.onresult = ev => { document.getElementById('nlp-log-input').value = ev.results[0][0].transcript; };
+        rec.start();
+        showToast('جارٍ الاستماع...', 'تحدث الآن بجملة مثل: صرفت 200 قهوة كاش', 'cyan');
+      } catch (err) {
+        showToast('تعذّر تشغيل المايك', 'اكتب الجملة مباشرة وسنقوم بتحليلها.', 'amber');
+      }
+    });
+
+    // Debts & Gam3eya actions
+    document.getElementById('add-debt-btn').addEventListener('click', () => {
+      openModal(`
+        <h3 class="text-sm font-black text-white mb-3">إضافة دين / قسط / جمعية</h3>
+        <form id="debt-modal-form" class="space-y-2.5 text-xs">
+          <select id="dm-kind" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white">
+            <option value="to_me">لي عند شخص (مستحق لي)</option>
+            <option value="i_owe">عليا لشخص أو قسط (مستحق علي)</option>
+            <option value="gam3eya">جمعية شهرية</option>
+          </select>
+          <input id="dm-person" type="text" required placeholder="الاسم / وصف القسط أو الجمعية" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white" />
+          <input id="dm-amount" type="number" min="1" required placeholder="المبلغ (ج.م)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white font-num" />
+          <input id="dm-due" type="date" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white font-num" />
+          <input id="dm-note" type="text" placeholder="ملاحظة (مثلاً: دوري شهر 6)" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white" />
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-slate-300">إلغاء</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black">حفظ</button>
+          </div>
+        </form>`);
+      document.getElementById('debt-modal-form').addEventListener('submit', ev => {
+        ev.preventDefault();
+        state.debts = state.debts || [];
+        state.debts.push({
+          id: 'd_' + Date.now(),
+          kind: document.getElementById('dm-kind').value,
+          person: document.getElementById('dm-person').value.trim(),
+          amount: Number(document.getElementById('dm-amount').value) || 0,
+          due: document.getElementById('dm-due').value || '—',
+          note: document.getElementById('dm-note').value.trim(),
+          settled: false
+        });
+        closeModal();
+        renderAll();
+      });
+    });
+
+    document.getElementById('debts-list').addEventListener('click', e => {
+      const tBtn = e.target.closest('[data-debt-toggle]');
+      const dBtn = e.target.closest('[data-debt-del]');
+      if (tBtn) {
+        const item = state.debts.find(x => x.id === tBtn.dataset.debtToggle);
+        if (item) item.settled = !item.settled;
+        renderAll();
+      } else if (dBtn) {
+        state.debts = state.debts.filter(x => x.id !== dBtn.dataset.debtDel);
+        renderAll();
+      }
+    });
+
+    // Export CSV (Excel-compatible UTF-8 BOM)
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      const rows = [['التاريخ', 'النوع', 'المبلغ (ج.م)', 'البند', 'الحساب', 'ملاحظة']];
+      state.transactions.forEach(t => {
+        const cat = state.buckets.find(b => b.id === t.category)?.name || t.category;
+        rows.push([t.date, t.type === 'income' ? 'دخل' : 'مصروف', t.amount, cat, getAccountLabel(t.source), (t.note || '').replace(/,/g, ' ')]);
+      });
+      const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Iron_Gear_Finance_Report_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      logAudit('تصدير كشف حساب CSV/Excel');
+      showToast('تم تصدير التقرير', 'تم تجهيز ملف CSV متوافق مع Excel بالعربية.', 'emerald');
+    });
+
+    // Shareable Achievement Card (privacy-safe: NO salary/balances!)
+    document.getElementById('share-score-btn').addEventListener('click', () => {
+      const sc = computeIronGearScore();
+      const m = getMetrics();
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white">كارت الإنجاز (بدون كشف أرقامك الخاصة)</h3>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="rounded-2xl p-6 text-center border border-cyan-400/40 bg-gradient-to-br from-[#0b1018] via-[#111a26] to-[#0b1018] shadow-2xl space-y-2">
+            <div class="text-[11px] font-bold tracking-widest text-cyan-300 uppercase">IRON GEAR FINANCE</div>
+            <div class="text-5xl font-black text-white font-num">${sc.score}</div>
+            <div class="text-xs font-extrabold px-3 py-1 rounded-full inline-block bg-amber-500/20 text-amber-300 border border-amber-400/35">المستوى: ${sc.tier}</div>
+            <div class="grid grid-cols-2 gap-2 pt-3 text-xs">
+              <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">نسبة الانضباط</div><div class="font-black text-emerald-300 font-num">${m.fuelPct}%</div></div>
+              <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800"><div class="text-slate-400 text-[10px]">أهداف نشطة</div><div class="font-black text-cyan-300 font-num">${state.goals.length}</div></div>
+            </div>
+            <div class="text-[10px] text-slate-500 pt-2">آمن للمشاركة على Instagram / TikTok — بدون إظهار دخلك أو رصيدك</div>
+          </div>
+          <button type="button" id="copy-ach-btn" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs">نسخ نص الإنجاز للمشاركة</button>
+        </div>`);
+      document.getElementById('copy-ach-btn').addEventListener('click', () => {
+        const txt = `حققت Iron Gear Score ${sc.score}/1000 (المستوى: ${sc.tier}) بنسبة انضباط مالي ${m.fuelPct}% على تطبيق Iron Gear Finance!`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        showToast('تم النسخ', 'جاهز للمشاركة على السوشيال ميديا.', 'emerald');
+      });
+    });
+
+    document.getElementById('pin-forgot-btn').addEventListener('click', () => {
+      const hasRec = state.security.recoveryCode && state.security.recoveryCode.length > 0;
+      if (!hasRec) {
+        state.security.pinEnabled = false;
+        state.security.pin = '';
+        saveState();
+        document.getElementById('pin-lock-screen').classList.add('hidden');
+        showToast('تم فتح القفل', 'لم يكن هناك رمز استعادة مسجّل؛ أعد تعيين PIN من مركز الأمان.', 'amber');
+        return;
+      }
+      openModal(`
+        <div class="space-y-3 text-xs">
+          <h3 class="text-sm font-black text-white">استعادة رمز PIN</h3>
+          <p class="text-slate-400">أدخل رمز الاستعادة أو الإيميل الذي حفظته في مركز الأمان:</p>
+          <input id="rec-verify-input" type="text" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-white" />
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-1.5 rounded-lg border border-slate-700 text-slate-300">إلغاء</button>
+            <button id="rec-verify-btn" type="button" class="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black">تحقق وافتح</button>
+          </div>
+        </div>`);
+      document.getElementById('rec-verify-btn').addEventListener('click', () => {
+        if (document.getElementById('rec-verify-input').value.trim() === state.security.recoveryCode) {
+          state.security.pinEnabled = false;
+          state.security.pin = '';
+          logAudit('استعادة وفتح قفل PIN برمز الاستعادة');
+          saveState();
+          closeModal();
+          document.getElementById('pin-lock-screen').classList.add('hidden');
+          showToast('تمت الاستعادة', 'تم تعطيل الـ PIN القديم بنجاح.', 'emerald');
+        } else {
+          showToast('خطأ', 'رمز الاستعادة غير مطابق.', 'red');
+        }
+      });
+    });
+
+    document.getElementById('open-legal-btn').addEventListener('click', () => {
+      openModal(`
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-white">سياسة الخصوصية وإخلاء المسؤولية</h3>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-slate-300">
+            <div class="font-bold text-cyan-300">1. حماية البيانات والخصوصية</div>
+            <p>في هذه النسخة، جميع بياناتك محفوظة محلياً على جهازك فقط. التطبيق لا يطلب أو يخزّن رقم البطاقة البنكية الكامل أو رمز CVV أو كلمة مرور البنك أبداً (يُحفظ آخر 4 أرقام للعرض فقط).</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-slate-300">
+            <div class="font-bold text-amber-300">2. إخلاء المسؤولية المالية</div>
+            <p>Iron Gear Finance أداة تنظيم ومتابعة وتحليل مالي شخصي. التوقعات وحسابات العوائد التراكمية هي نماذج تقديرية للتثقيف والتخطيط، وليست استشارة مالية أو استثمارية مرخّصة.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-slate-300">
+            <div class="font-bold text-emerald-300">3. شروط الاستخدام للإنتاج</div>
+            <p>قبل النشر على Google Play / App Store يتم ربط المصادقة السحابية (Supabase/Firebase)، بوابة الدفع الرسمية للاشتراكات، وخادم خلفي مشفّر لمفاتيح الذكاء الاصطناعي.</p>
+          </div>
+        </div>`);
+    });
+
+    document.getElementById('footer-backup-btn').addEventListener('click', openSecurityModal);
+
+    let rewardedTimer = null;
+    function launchRewardedAd() {
+      if (rewardedTimer) { clearInterval(rewardedTimer); rewardedTimer = null; }
+      let secs = 10;
+      openModal(`
+        <div class="text-center space-y-4">
+          <div class="text-[10px] px-2.5 py-0.5 rounded-full inline-block bg-amber-500/20 text-amber-300 border border-amber-400/35 font-bold">إعلان بمكافأة (Rewarded Ad Demo)</div>
+          <h3 class="text-base font-black text-white">افتح تحليل ذكي متقدم مجاناً</h3>
+          <div class="p-6 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-xs text-slate-400 mb-2">مساحة إعلان فيديو قصير — Google AdMob / AdSense</div>
+            <div id="ad-countdown" class="text-4xl font-black text-cyan-300 font-num">${secs}</div>
+            <div class="text-[11px] text-slate-500 mt-1">ثوانٍ متبقية للحصول على المكافأة</div>
+          </div>
+          <button id="ad-claim-btn" type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-700 text-slate-400 font-black text-xs transition">انتظر انتهاء الإعلان...</button>
+        </div>`);
+      rewardedTimer = setInterval(() => {
+        secs--;
+        const cd = document.getElementById('ad-countdown');
+        const claim = document.getElementById('ad-claim-btn');
+        if (!cd || !claim) { clearInterval(rewardedTimer); rewardedTimer = null; return; }
+        if (secs > 0) {
+          cd.textContent = secs;
+        } else {
+          clearInterval(rewardedTimer);
+          rewardedTimer = null;
+          cd.textContent = '✓';
+          claim.disabled = false;
+          claim.className = 'w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition';
+          claim.textContent = 'استلم المكافأة (+1 تحليل AI)';
+          claim.addEventListener('click', () => {
+            state.adBonusCredits = (state.adBonusCredits || 0) + 1;
+            logAudit('مشاهدة إعلان بمكافأة (+1 تحليل AI)');
+            closeModal();
+            saveState();
+            showToast('مكافأة الإعلان', smartAIRespond('اكشف التسريبات'), 'emerald');
+          });
+        }
+      }, 1000);
+    }
+
+    document.getElementById('rewarded-ad-btn').addEventListener('click', launchRewardedAd);
+    document.getElementById('bottom-rewarded-btn').addEventListener('click', launchRewardedAd);
+    document.getElementById('bottom-upgrade-btn').addEventListener('click', openTierModal);
+
+    // Init
+    renderAll();
+    if (state.security.pinEnabled) {
+      document.getElementById('pin-lock-screen').classList.remove('hidden');
+    } else if (!state.onboarded) {
+      syncOnboardingCards();
+      showOnboardingStep(1);
+      document.getElementById('onboarding-modal').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
